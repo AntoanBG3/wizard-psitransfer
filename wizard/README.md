@@ -54,8 +54,6 @@ A push to `main` skips the backend tests when a pull request's run passed in the
 2. Publishes `ghcr.io/antoanbg3/wizard-psitransfer:wizard` alongside an immutable rollback tag `ghcr.io/antoanbg3/wizard-psitransfer:<sha7>`.
 3. Runs a `deploy` job on the self-hosted `wizard` runner to update `transfer.peychev.uk`, tagging the previous image as `rollback/psitransfer:pre-<tag>`, verifying `/robots.txt`, and rolling back automatically on failure.
 
-`ci.yaml` runs the same tests, only by hand. Upstream's `build_release.yaml` publishes to upstream's npm package and Docker Hub on version tags, so it is disabled in this repository's Actions settings.
-
 ### Taking a change from upstream
 
 The last upstream commit merged here is `99a6b85`. To see what came after it and take one commit, on a branch:
@@ -66,7 +64,7 @@ git log --oneline 99a6b85..FETCH_HEAD
 git cherry-pick -x <sha>
 ```
 
-`-x` notes the original commit in the message. Then open a pull request as usual.
+`-x` notes the original commit in the message. Upstream's own workflows were removed here, so leave out any changes to them. Then open a pull request as usual.
 
 ## License
 
