@@ -46,14 +46,16 @@ Measured against the stock upstream build (see `tests/integration/wizard-perf.te
 
 ## Docker Image and CI Workflow
 
-`.github/workflows/wizard.yml` runs on every push to `main`, weekly on Monday, and via `workflow_dispatch`. A manual run on another branch stops after step 2, so it can be used to check a branch without deploying it.
+`.github/workflows/wizard.yml` runs on pull requests, on every push to `main`, weekly on Monday, and via `workflow_dispatch`. A pull request, or a manual run on another branch, stops after step 2, so it checks a branch without deploying it.
+
+A push to `main` skips the backend tests when a pull request's run passed in the last 3 days with exactly the same files, upstream's included. The image is still built.
 
 1. Fetches and merges `psi-4ward/psitransfer:master`. Merge conflicts fail the build for manual resolution.
 2. Runs the backend unit and integration test suite (`npm test`) on the runner, then builds the multi-stage `Dockerfile` (which runs `npm test && npm run build` for the Vue frontend).
 3. Pushes the tested upstream merge back to `main` when `GITHUB_TOKEN` permits it, then publishes `ghcr.io/antoanbg3/wizard-psitransfer:wizard` alongside an immutable rollback tag `ghcr.io/antoanbg3/wizard-psitransfer:<upstream-sha>-<fork-sha>`.
 4. Runs a `deploy` job on the self-hosted `wizard` runner to update `transfer.peychev.uk`, tagging the previous image as `rollback/psitransfer:pre-<tag>`, verifying `/robots.txt`, and rolling back automatically on failure.
 
-`ci.yaml` runs the backend and frontend tests on pull requests and on pushes to `main`. Upstream's `build_release.yaml` publishes to upstream's npm package and Docker Hub on version tags, so it is disabled in this repository's Actions settings. The file stays because deleting it would cause conflicts when upstream changes it.
+Upstream's `ci.yaml` runs the same tests without the upstream merge, and only by hand. Upstream's `build_release.yaml` publishes to upstream's npm package and Docker Hub on version tags, so it is disabled in this repository's Actions settings. The file stays because deleting it would cause conflicts when upstream changes it.
 
 To resolve an upstream merge conflict locally:
 

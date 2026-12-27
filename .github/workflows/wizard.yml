@@ -5,19 +5,22 @@ name: wizard image
 # Runs weekly so upstream fixes arrive without a manual merge. If a merge conflict
 # or test fails, the running version stays and a Telegram message is sent; resolve
 # conflicts locally with `git merge upstream/master` and push.
-# Only runs on the main branch push the merge, publish and deploy. A manual run on
-# another branch tests and builds that branch merged with upstream, and stops there.
+# Only runs on the main branch push the merge, publish and deploy. A pull request, or a
+# manual run on another branch, tests and builds that branch merged with upstream, and
+# stops there.
 
 on:
   push:
     branches: [main]
+  pull_request:
   schedule:
     - cron: "41 3 * * 1"
   workflow_dispatch:
 
+# Runs on main wait for each other. A newer push to a pull request cancels its older run.
 concurrency:
-  group: wizard-image
-  cancel-in-progress: false
+  group: wizard-image${{ github.event_name == 'pull_request' && format('-{0}', github.ref) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   REGISTRY: ghcr.io
@@ -30,6 +33,7 @@ jobs:
     permissions:
       contents: write
       packages: write
+      actions: read
     outputs:
       image: ${{ steps.meta.outputs.image }}
       tag: ${{ steps.meta.outputs.tag }}
@@ -58,7 +62,34 @@ jobs:
           fi
           echo "upstream=$(git rev-parse --short FETCH_HEAD)" >> "$GITHUB_OUTPUT"
 
+      # A merge usually has exactly the files its pull request was tested with, upstream's included. That run left a marker
+      # named after the git tree, and then the backend tests aren't run again. Any doubt or error here means they run.
+      - name: Look for a tested copy
+        id: reuse
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          # A fork's run could upload any marker, so only this repository's own branches count.
+          found=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" --jq '[.artifacts[]
+            | select(.expired | not)
+            | select(.workflow_run.repository_id != null and .workflow_run.head_repository_id == .workflow_run.repository_id)] | length')
+          if [ "$found" -gt 0 ]; then
+            echo "A pull request's run already passed with tree $tree."
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No finished run for tree $tree: running the tests."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.reuse.outputs.tested != 'true'
+        with:
+          node-version: "26"
+
       - name: Test
+        if: steps.reuse.outputs.tested != 'true'
         run: |
           npm ci --no-audit --no-fund
           npm test
@@ -79,7 +110,24 @@ jobs:
           context: .
           platforms: linux/amd64
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # main can't read a cache saved by a pull request
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
+
+      # What "Look for a tested copy" finds after the merge.
+      - name: Name the marker after the tested tree
+        id: tree
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/tree"
+          echo "sha=$(cat "$RUNNER_TEMP/tree")" >> "$GITHUB_OUTPUT"
+      - name: Record the tested files
+        if: steps.tree.outputs.sha != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: tested-${{ steps.tree.outputs.sha }}
+          path: ${{ runner.temp }}/tree
+          retention-days: 3
+          overwrite: true
 
       - name: Push tested upstream merge
         if: github.ref == 'refs/heads/main' && steps.merge.outputs.merged == 'true'
