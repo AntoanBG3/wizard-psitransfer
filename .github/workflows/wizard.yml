@@ -1,13 +1,13 @@
 name: wizard image
 
 # Builds and deploys ghcr.io/<owner>/wizard-psitransfer:wizard for the "wizard" home server:
-# upstream psi-4ward/psitransfer master merged into this branch (Win98 theme).
-# Runs weekly so upstream fixes arrive without a manual merge. If a merge conflict
-# or test fails, the running version stays and a Telegram message is sent; resolve
-# conflicts locally with `git merge upstream/master` and push.
-# Only runs on the main branch push the merge, publish and deploy. A pull request, or a
-# manual run on another branch, tests and builds that branch merged with upstream, and
-# stops there.
+# PsiTransfer with a Win98 theme.
+# Nothing comes from upstream psi-4ward/psitransfer by itself; wizard/README.md says how to
+# take a change from there. The weekly run rebuilds the same code on the newest build of its
+# Node image, for Alpine's security fixes. If a build or test fails, the running version stays and a Telegram
+# message is sent.
+# Only runs on the main branch publish and deploy. A pull request, or a manual run on another
+# branch, tests and builds that branch, and stops there.
 
 on:
   push:
@@ -24,45 +24,23 @@ concurrency:
 
 env:
   REGISTRY: ghcr.io
-  UPSTREAM: https://github.com/psi-4ward/psitransfer.git
-  UPSTREAM_REF: master
 
 jobs:
   image:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
       packages: write
       actions: read
     outputs:
       image: ${{ steps.meta.outputs.image }}
       tag: ${{ steps.meta.outputs.tag }}
-      upstream: ${{ steps.merge.outputs.upstream }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
 
-      - name: Merge upstream
-        id: merge
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch --no-tags "$UPSTREAM" "$UPSTREAM_REF"
-          before=$(git rev-parse HEAD)
-          if ! git merge --no-edit FETCH_HEAD; then
-            git merge --abort
-            echo "::error::upstream $UPSTREAM_REF no longer merges cleanly into main"
-            exit 1
-          fi
-          if [ "$(git rev-parse HEAD)" != "$before" ]; then
-            echo "merged upstream $(git rev-parse --short FETCH_HEAD)"
-            echo "merged=true" >> "$GITHUB_OUTPUT"
-          fi
-          echo "upstream=$(git rev-parse --short FETCH_HEAD)" >> "$GITHUB_OUTPUT"
-
-      # A merge usually has exactly the files its pull request was tested with, upstream's included. That run left a marker
+      # A merge usually has exactly the files its pull request was tested with. That run left a marker
       # named after the git tree, and then the backend tests aren't run again. Any doubt or error here means they run.
       - name: Look for a tested copy
         id: reuse
@@ -99,7 +77,7 @@ jobs:
         run: |
           owner=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
           echo "image=${REGISTRY}/${owner}/wizard-psitransfer" >> "$GITHUB_OUTPUT"
-          echo "tag=${{ steps.merge.outputs.upstream }}-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tag=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -129,16 +107,6 @@ jobs:
           retention-days: 3
           overwrite: true
 
-      - name: Push tested upstream merge
-        if: github.ref == 'refs/heads/main' && steps.merge.outputs.merged == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # GITHUB_TOKEN may not push commits that touch .github/workflows, so the
-          # image is published either way and the branch catches up later
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/main \
-            || echo "::warning::could not push the merge to main; run git merge upstream/master locally and push"
-
       - uses: docker/login-action@v4
         if: github.ref == 'refs/heads/main'
         with:
@@ -158,7 +126,7 @@ jobs:
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=PsiTransfer (upstream ${{ env.UPSTREAM_REF }}) with a Win98 theme
+            org.opencontainers.image.description=PsiTransfer with a Win98 theme
             org.opencontainers.image.licenses=BSD-2-Clause
           cache-from: type=gha
 
@@ -173,9 +141,8 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          UPSTREAM_AT: psi-4ward/psitransfer@${{ needs.image.outputs.upstream }}
         run: |
-          "$HOME/bin/deploy-notify" build-failed PsiTransfer --upstream "$UPSTREAM_AT"
+          "$HOME/bin/deploy-notify" build-failed PsiTransfer
 
   deploy:
     name: Deploy to wizard
@@ -199,7 +166,6 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE: ${{ needs.image.outputs.image }}
           TAG: ${{ needs.image.outputs.tag }}
-          UPSTREAM_AT: psi-4ward/psitransfer@${{ needs.image.outputs.upstream }}
         run: |
           set -euo pipefail
 
@@ -211,7 +177,7 @@ jobs:
             local event=$1
             shift
             [ ! -x "$HOME/bin/deploy-notify" ] || GH_TOKEN=$GHCR_TOKEN "$HOME/bin/deploy-notify" "$event" PsiTransfer "$TAG" \
-              --site transfer.peychev.uk --commit "$GITHUB_SHA" --upstream "$UPSTREAM_AT" "$@" || true
+              --site transfer.peychev.uk --commit "$GITHUB_SHA" "$@" || true
           }
           outcome="It stopped before the running version was touched."
           finish() {
