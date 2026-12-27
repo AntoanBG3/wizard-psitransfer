@@ -1,7 +1,6 @@
 name: CI
 
-# wizard.yml runs these tests on pull requests and on main, merged with upstream. This upstream file stays for
-# manual runs, because deleting it would cause conflicts.
+# wizard.yml runs these tests on pull requests and on main. This file, from upstream, is only for manual runs.
 on:
   workflow_dispatch:
 

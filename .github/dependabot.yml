@@ -17,6 +17,19 @@ updates:
         patterns:
           - "*"
 
+  # The Node version in the Dockerfile. A new major is its own change
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    ignore:
+      - dependency-name: node
+        update-types: [ version-update:semver-major ]
+
   # Security updates only (needs "Dependabot security updates" enabled in the
   # repo settings), runtime dependencies only
   - package-ecosystem: npm

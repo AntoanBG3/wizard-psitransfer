@@ -46,22 +46,27 @@ Measured against the stock upstream build (see `tests/integration/wizard-perf.te
 
 ## Docker Image and CI Workflow
 
-`.github/workflows/wizard.yml` runs on pull requests, on every push to `main`, weekly on Monday, and via `workflow_dispatch`. A pull request, or a manual run on another branch, stops after step 2, so it checks a branch without deploying it.
+`.github/workflows/wizard.yml` runs on pull requests, on every push to `main`, weekly on Monday, and via `workflow_dispatch`. The weekly run rebuilds the same code on the newest build of its Node image. A pull request, or a manual run on another branch, stops after step 1, so it checks a branch without deploying it.
 
-A push to `main` skips the backend tests when a pull request's run passed in the last 3 days with exactly the same files, upstream's included. The image is still built.
+A push to `main` skips the backend tests when a pull request's run passed in the last 3 days with exactly the same files. The image is still built.
 
-1. Fetches and merges `psi-4ward/psitransfer:master`. Merge conflicts fail the build for manual resolution.
-2. Runs the backend unit and integration test suite (`npm test`) on the runner, then builds the multi-stage `Dockerfile` (which runs `npm test && npm run build` for the Vue frontend).
-3. Pushes the tested upstream merge back to `main` when `GITHUB_TOKEN` permits it, then publishes `ghcr.io/antoanbg3/wizard-psitransfer:wizard` alongside an immutable rollback tag `ghcr.io/antoanbg3/wizard-psitransfer:<upstream-sha>-<fork-sha>`.
-4. Runs a `deploy` job on the self-hosted `wizard` runner to update `transfer.peychev.uk`, tagging the previous image as `rollback/psitransfer:pre-<tag>`, verifying `/robots.txt`, and rolling back automatically on failure.
+1. Runs the backend unit and integration test suite (`npm test`) on the runner, then builds the multi-stage `Dockerfile` (which runs `npm test && npm run build` for the Vue frontend).
+2. Publishes `ghcr.io/antoanbg3/wizard-psitransfer:wizard` alongside an immutable rollback tag `ghcr.io/antoanbg3/wizard-psitransfer:<sha7>`.
+3. Runs a `deploy` job on the self-hosted `wizard` runner to update `transfer.peychev.uk`, tagging the previous image as `rollback/psitransfer:pre-<tag>`, verifying `/robots.txt`, and rolling back automatically on failure.
 
-Upstream's `ci.yaml` runs the same tests without the upstream merge, and only by hand. Upstream's `build_release.yaml` publishes to upstream's npm package and Docker Hub on version tags, so it is disabled in this repository's Actions settings. The file stays because deleting it would cause conflicts when upstream changes it.
+`ci.yaml` runs the same tests, only by hand. Upstream's `build_release.yaml` publishes to upstream's npm package and Docker Hub on version tags, so it is disabled in this repository's Actions settings.
 
-To resolve an upstream merge conflict locally:
+### Taking a change from upstream
+
+The last upstream commit merged here is `99a6b85`. To see what came after it and take one commit, on a branch:
 
 ```bash
-git fetch upstream && git merge upstream/master && git push
+git fetch --no-tags https://github.com/psi-4ward/psitransfer.git master
+git log --oneline 99a6b85..FETCH_HEAD
+git cherry-pick -x <sha>
 ```
+
+`-x` notes the original commit in the message. Then open a pull request as usual.
 
 ## License
 
