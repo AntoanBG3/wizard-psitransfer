@@ -181,13 +181,15 @@ test('HEAD does not consume a one-time file', async () => {
   assert.strictEqual((await request('HEAD', `/files/${ fid }`)).status, 404);
 });
 
-test('completed range request consumes a one-time file', async () => {
+test('a range request consumes a one-time file only when it reaches the end', async () => {
   const fid = await upload('0e7100000006', Buffer.from('0123456789abcdef'));
 
-  const res = await request('GET', `/files/${ fid }`, { Range: 'bytes=0-9' });
-  assert.strictEqual(res.status, 206);
-  assert.strictEqual(res.body.toString(), '0123456789');
+  for (const [range, body] of [['bytes=0-0', '0'], ['bytes=0-9', '0123456789'], ['bytes=10-', 'abcdef']]) {
+    const res = await request('GET', `/files/${ fid }`, { Range: range });
+    assert.strictEqual(res.status, 206, range);
+    assert.strictEqual(res.body.toString(), body);
+    await tick();
+  }
 
-  await tick();
   assert.strictEqual((await request('GET', `/files/${ fid }`)).status, 404);
 });

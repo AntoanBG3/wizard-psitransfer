@@ -17,6 +17,7 @@ export function humanFileSize(fileSizeInBytes) {
 const MIN_CHUNK = 5000000;
 const MAX_CHUNK = 50000000;
 const CHUNK_SECONDS = 20;
+const MAX_RETRIES = 30;
 
 let onOnlineHandler = null;
 let onOnlineHandlerAttached = false;
@@ -182,7 +183,8 @@ export default {
           error,
           humanSize: humanFileSize(files[i].size),
           _retryDelay: 500,
-          _retries: 0
+          _retries: 0,
+          _conflicts: 0
         });
       }
     },
@@ -280,6 +282,7 @@ export default {
         if (file.uploaded) return;
         file.error = '';
         file._retries = 0;
+        file._conflicts = 0;
         file._retryDelay = 500;
 
         const _File = file._File;
@@ -303,6 +306,7 @@ export default {
               const now = Date.now();
               const seconds = Math.max((now - file._chunkStart) / 1000, 0.001);
               file._chunkStart = now;
+              file._conflicts = 0;
               const next = Math.round(chunkSize / seconds * CHUNK_SECONDS);
               this.chunkSize = file._chunkSize = Math.min(file._chunkLimit || MAX_CHUNK, Math.max(MIN_CHUNK, next));
             },
@@ -334,6 +338,9 @@ export default {
               const status = error.originalResponse && error.originalResponse.getStatus();
               const oversizedChunk = status === 413 && error.originalRequest.getMethod() === 'PATCH'
                 && file._chunkSize > MIN_CHUNK;
+              // after a dropped connection the server may still be busy with the old request,
+              // or have more of the file than we know: ask for the offset again and go on
+              const conflict = status === 409 && error.originalRequest.getMethod() === 'PATCH';
               // browser is offline
               if (!navigator.onLine) {
                 commit('ERROR', 'You are offline. Your uploads will resume as soon as you are back online.', { root: true });
@@ -344,7 +351,7 @@ export default {
                 }
               }
               // Client Error
-              else if (status >= 400 && status < 500 && !oversizedChunk) {
+              else if (status >= 400 && status < 500 && !oversizedChunk && !conflict) {
                 commit('UPDATE_FILE', {
                   file, data: {
                     error: jsonResMessage || error.message || error.toString()
@@ -354,7 +361,9 @@ export default {
               }
               // Generic Error
               else {
-                if (file._retries > 30) {
+                // conflicts are counted apart, until a chunk is accepted: a refused one can
+                // report progress first, which resets the other counter
+                if ((conflict ? file._conflicts : file._retries) > MAX_RETRIES) {
                   commit('UPDATE_FILE', {
                     file, data: {
                       error: jsonResMessage || error.message || error.toString()
@@ -364,11 +373,16 @@ export default {
                   return;
                 }
 
-                // the link may have slowed down (or a chunk hit Cloudflare's timeout): smaller chunks
-                file._chunkSize = Math.max(MIN_CHUNK, Math.floor((file._chunkSize || MIN_CHUNK) / 2));
-                if (oversizedChunk) file._chunkLimit = file._chunkSize;
-                file._retryDelay = Math.min(file._retryDelay * 1.7, 10000);
-                file._retries++;
+                if (conflict) {
+                  file._conflicts++;
+                  file._retryDelay = Math.min(500 * 1.7 ** file._conflicts, 10000);
+                } else {
+                  // the link may have slowed down (or a chunk hit Cloudflare's timeout): smaller chunks
+                  file._chunkSize = Math.max(MIN_CHUNK, Math.floor((file._chunkSize || MIN_CHUNK) / 2));
+                  if (oversizedChunk) file._chunkLimit = file._chunkSize;
+                  file._retryDelay = Math.min(file._retryDelay * 1.7, 10000);
+                  file._retries++;
+                }
                 if (console) console.log(error.message || error.toString(), '; will retry in', file._retryDelay, 'ms');
                 const tid = setTimeout(() => {
                   retryTimers.delete(tid);
