@@ -32,9 +32,12 @@ test('a right password is hashed once, a wrong one every time', async () => {
 });
 
 test('a remembered password expires', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const hash = await hashPassword('secret');
   assert.strictEqual(await verifyPasswordCached(hash, 'secret'), true);
-  t.mock.timers.enable({ apis: ['Date'], now: Date.now() + 10 * 60 * 1000 + 1 });
+  t.mock.timers.tick(10 * 60 * 1000 - 1);
+  await whileBusy(hash, async () => assert.strictEqual(await verifyPasswordCached(hash, 'secret'), true));
+  t.mock.timers.tick(1);
   await whileBusy(hash, () => assert.rejects(verifyPasswordCached(hash, 'secret'), PasswordBusyError));
   assert.strictEqual(await verifyPasswordCached(hash, 'secret'), true);
 });
