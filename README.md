@@ -97,7 +97,7 @@ PSITRANSFER_ADMIN_PASS=replace-with-admin-password npm start
 
 - **Argon2id password hashing**: Bucket passwords are stored as Argon2id hashes with bounded concurrency and per-IP rate limiting on failed authentication attempts.
 - **Strict upload and archive validation**: Enforces `Upload-Length` and flat-archive safe basenames, strips password hashes from `HEAD`/JSON metadata, allowlists Tus metadata keys, prevents prototype collisions in the bucket database, and locks buckets reliably when `uploadPass` is enabled.
-- **Atomic one-time downloads**: Claims one-time files atomically so concurrent requests cannot download a one-time file twice, while `HEAD` probes and partial range requests never consume a file.
+- **Atomic one-time downloads**: Claims one-time files atomically so concurrent requests cannot download a one-time file twice, while `HEAD` probes and range requests that stop before the end never consume a file.
 - **Sandboxed image previews**: Inline image previews send `X-Content-Type-Options: nosniff` and a `default-src 'none'; style-src 'unsafe-inline'; sandbox` CSP header.
 - **Modern Node runtime**: Replaces the unmaintained `fs-promise` dependency with native `fs.promises` and fixes boolean, `false`-disabling, and `trustProxy` environment variable parsing.
 
