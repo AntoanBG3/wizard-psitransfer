@@ -15,11 +15,13 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 
 const Store = require('../../lib/store');
+const tusMeta = require('../../lib/tusboy/tus-metadata');
 
 const KEY = '00000000-0000-4000-8000-000000000001';
 const DURING_LOAD = 'd15c00000001';
 const DURING_STAT = 'd15c00000002';
 const PARTIAL = 'd15c00000003';
+const SINGLE = 'd15c00000005';
 
 function put(sid, content, uploadLength, retention) {
   const file = path.join(tmpDir, sid, KEY);
@@ -34,6 +36,7 @@ function put(sid, content, uploadLength, retention) {
 put(DURING_LOAD, 'x', 1, 'one-time');
 put(DURING_STAT, 'x', 1, 'one-time');
 put(PARTIAL, '', 5, '3600');
+put(SINGLE, 'x', 1, 'one-time');
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -118,4 +121,33 @@ test('a PUT upload given up before it was written is removed', async () => {
   assert.ok(fs.existsSync(path.join(tmpDir, 'd15c00000004')));
   await release();
   assert.ok(!fs.existsSync(path.join(tmpDir, 'd15c00000004')));
+});
+
+test('a one-time file given up while it is looked up can still be downloaded', async () => {
+  const headers = { 'If-Modified-Since': new Date(Date.now() + 60000).toUTCString() };
+  const release = hold(Store.prototype, 'info');
+  assert.strictEqual(await request('GET', `/files/${ SINGLE }++${ KEY }`, { headers, leave: true }), 'left');
+  await sleep(50);
+  await release();
+  assert.strictEqual(await request('GET', `/files/${ SINGLE }++${ KEY }`), 200);
+});
+
+test('an upload given up before it was created is not listed', async () => {
+  const sid = 'd15c00000006';
+  // the first file of the bucket makes the second one wait
+  const release = hold(Store.prototype, 'create');
+  const first = request('PUT', '/first.txt', { headers: { 'X-Sid': sid, 'X-Lock': 'no', 'Content-Length': '5' }, body: 'hello' });
+  await sleep(50);
+  assert.strictEqual(await request('POST', '/files/', {
+    headers: {
+      'Tus-Resumable': '1.0.0', 'Upload-Length': '5',
+      'Upload-Metadata': tusMeta.encode({ name: 'second.txt', sid, retention: '3600' }),
+    },
+    leave: true,
+  }), 'left');
+  await release();
+  assert.strictEqual(await first, 201);
+  assert.strictEqual(fs.readdirSync(path.join(tmpDir, sid)).length, 2);
+  const res = await fetch(`http://127.0.0.1:${ server.address().port }/${ sid }.json`);
+  assert.deepStrictEqual((await res.json()).items.map(item => item.metadata.name), ['first.txt']);
 });
