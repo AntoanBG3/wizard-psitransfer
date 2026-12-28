@@ -1,12 +1,14 @@
-# PsiTransfer (wizard fork)
+# wizard-psitransfer
 
 Account-free, self-hosted file sharing with resumable uploads, streaming `curl -T` uploads, one-time upload invites, admin deletion, and a fast Windows 98 UI.
+
+**Based on [PsiTransfer](https://github.com/psi-4ward/psitransfer) by [Christoph Wiechert](https://github.com/psi-4ward).** The original application is his and its contributors' work. This is a separate project that started from that code and has since gone its own way. It is not the official PsiTransfer, and it is not affiliated with or endorsed by its author.
 
 [![wizard image](https://github.com/AntoanBG3/wizard-psitransfer/actions/workflows/wizard.yml/badge.svg)](https://github.com/AntoanBG3/wizard-psitransfer/actions/workflows/wizard.yml)
 [![License: BSD-2-Clause](https://img.shields.io/badge/license-BSD--2--Clause-blue.svg)](LICENSE)
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-339933.svg)](package.json)
 
-This is a maintained public fork of [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer). It is developed on its own: changes from upstream are picked by hand, not merged automatically. Every change to `main` runs the full unit and integration test suite and publishes multi-stage Alpine Docker images to GitHub Container Registry. On top of upstream PsiTransfer, it adds community-requested management and API features, broad security hardening, archive and asset performance optimizations, and a lightweight `98.css` interface.
+It is developed on its own: changes from PsiTransfer are picked by hand, not merged automatically. Every change to `main` runs the full unit and integration test suite and publishes multi-stage Alpine Docker images to GitHub Container Registry. On top of the original, it adds community-requested management and API features, broad security hardening, archive and asset performance optimizations, and a lightweight `98.css` interface.
 
 ## Quickstart
 
@@ -80,7 +82,7 @@ npm ci
 PSITRANSFER_ADMIN_PASS=replace-with-admin-password npm start
 ```
 
-## What This Fork Adds
+## What Differs From PsiTransfer
 
 ### Features
 
@@ -101,7 +103,7 @@ PSITRANSFER_ADMIN_PASS=replace-with-admin-password npm start
 
 ### Performance and Interface
 
-- **Win98 interface**: Replaces Bootstrap 3 with a Windows 98 theme built on vendored [98.css](https://github.com/jdan/98.css) (MIT), keeping upstream Vue templates compatible.
+- **Win98 interface**: Replaces Bootstrap 3 with a Windows 98 theme built on vendored [98.css](https://github.com/jdan/98.css) (MIT), keeping PsiTransfer's Vue templates.
 - **Fast page loads**: Serves content-hashed static assets (`app/~<hash>/`, `assets/~<hash>/`) with one-year `immutable` caching, pre-compresses assets in memory at startup (Brotli 11 / Gzip 9), inlines initial page data (`PSITRANSFER_PRELOAD`), and emits `Link` Early Hints headers.
 - **High-throughput archives and uploads**: Stores already-compressed media and high-entropy files inside ZIP archives without re-deflating, skips gzip on mostly-compressed `.tar.gz` buckets, uses adaptive 5–50 MB Tus upload chunks, and wakes sleeping storage disks when upload or download pages are opened.
 
@@ -174,11 +176,11 @@ See [docs/configuration.md](docs/configuration.md) for webhooks, SSL, reverse pr
 - [docs/deployment-docker.md](docs/deployment-docker.md) — Docker and Docker Compose deployment, tags, and rollbacks
 - [docs/deployment-systemd.md](docs/deployment-systemd.md) — Running as a systemd service
 - [docs/layout-customization.md](docs/layout-customization.md) — Customizing templates and `98.css` styling
-- [wizard/README.md](wizard/README.md) — Branch architecture, performance measurements, and CI merge workflow
+- [wizard/README.md](wizard/README.md) — Architecture, performance measurements, CI, and taking changes from PsiTransfer
 
-## Upstream Pull Requests
+## Changes Offered to PsiTransfer
 
-Non-theme fixes and features from this fork have been submitted upstream to [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer):
+Fixes and features that don't depend on the theme were also submitted to the original project, [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer):
 
 - Performance: [#377](https://github.com/psi-4ward/psitransfer/pull/377), [#378](https://github.com/psi-4ward/psitransfer/pull/378), [#379](https://github.com/psi-4ward/psitransfer/pull/379), [#380](https://github.com/psi-4ward/psitransfer/pull/380)
 - Security and hardening: [#381](https://github.com/psi-4ward/psitransfer/pull/381), [#385](https://github.com/psi-4ward/psitransfer/pull/385), [#386](https://github.com/psi-4ward/psitransfer/pull/386), [#387](https://github.com/psi-4ward/psitransfer/pull/387), [#388](https://github.com/psi-4ward/psitransfer/pull/388)
@@ -198,9 +200,9 @@ Enable verbose server debug logs with `DEBUG=psitransfer:* npm start`.
 
 ## Contributing
 
-Open an issue or pull request on this repository for fork-specific bugs or improvements. General fixes that do not depend on the Win98 theme are submitted to upstream [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer) as well.
+Report bugs and ideas about this project in [this repository's issues](https://github.com/AntoanBG3/wizard-psitransfer/issues), not to PsiTransfer. Pull requests go against `main`, and CI has to pass before they are merged. A fix that also applies to the original is worth offering to [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer) too.
 
-## License
+## Credits and License
 
-BSD-2-Clause License © Christoph Wiechert and contributors — see [LICENSE](LICENSE).
+PsiTransfer is © Christoph Wiechert and contributors, under the BSD-2-Clause License. The changes made here are under the same license. See [LICENSE](LICENSE); the git history keeps the original authors.
 Vendored `98.css` is licensed under the MIT License — see [public/assets/98/LICENSE](public/assets/98/LICENSE).

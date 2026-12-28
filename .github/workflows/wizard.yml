@@ -126,7 +126,7 @@ jobs:
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.tag }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=PsiTransfer with a Win98 theme
+            org.opencontainers.image.description=File sharing with a Win98 theme, based on PsiTransfer
             org.opencontainers.image.licenses=BSD-2-Clause
           cache-from: type=gha
 

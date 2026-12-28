@@ -16,8 +16,6 @@ FROM node:26.15.1-alpine
 ENV PSITRANSFER_UPLOAD_DIR=/data \
     NODE_ENV=production
 
-LABEL maintainer="Christoph Wiechert <wio@psitrax.de>"
-
 RUN apk add --no-cache tzdata
 
 WORKDIR /app

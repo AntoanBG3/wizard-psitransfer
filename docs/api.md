@@ -1,6 +1,6 @@
 # HTTP API Reference
 
-PsiTransfer exposes endpoints for streaming uploads, resumable Tus uploads, bucket downloads, self-deletion, upload invite tokens, and admin management. All paths below assume the default `baseUrl: "/"` and `uploadAppPath: "/"`.
+The server exposes endpoints for streaming uploads, resumable Tus uploads, bucket downloads, self-deletion, upload invite tokens, and admin management. All paths below assume the default `baseUrl: "/"` and `uploadAppPath: "/"`.
 
 ## Authentication Headers
 

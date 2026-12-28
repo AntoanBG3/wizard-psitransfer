@@ -1,7 +1,7 @@
 {
   "name": "psitransfer",
   "version": "0.0.0",
-  "description": "Simple open source self-hosted file sharing solution",
+  "description": "Self-hosted file sharing, based on PsiTransfer by Christoph Wiechert",
   "keywords": [
     "share",
     "upload",
@@ -9,8 +9,8 @@
     "files",
     "wetransfer"
   ],
-  "repository": "psi-4ward/psitransfer",
-  "bugs": "https://github.com/psi-4ward/psitransfer/issues",
+  "repository": "AntoanBG3/wizard-psitransfer",
+  "bugs": "https://github.com/AntoanBG3/wizard-psitransfer/issues",
   "main": "app.js",
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
