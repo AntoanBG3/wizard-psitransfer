@@ -1,12 +1,12 @@
-# Fork notes
+# Technical notes
 
-Technical overview of the `main` branch of [AntoanBG3/wizard-psitransfer](https://github.com/AntoanBG3/wizard-psitransfer), a maintained fork of [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer). The branch is designed to keep merging upstream `master` cleanly while shipping a Windows 98 interface, security hardening, performance improvements, and community-requested features.
+How [wizard-psitransfer](https://github.com/AntoanBG3/wizard-psitransfer) is put together. It is based on [PsiTransfer](https://github.com/psi-4ward/psitransfer) by Christoph Wiechert, called upstream below, but is developed separately. Nothing is merged from upstream automatically.
 
 ## Features and Fixes
 
 ### Core Additions
 
-- **Admin bucket and file management** (upstream [#391](https://github.com/psi-4ward/psitransfer/pull/391)): Adds `DELETE /admin/:sid` and `DELETE /admin/:sid/:key`, open/copy share-link buttons, and per-file/per-bucket download counters persisted in metadata. Fork-only routes (`PUT` uploads, self-delete, invites, and admin deletion) live in `lib/wizardRoutes.js` to keep merges against upstream `lib/endpoints.js` clean.
+- **Admin bucket and file management** (upstream [#391](https://github.com/psi-4ward/psitransfer/pull/391)): Adds `DELETE /admin/:sid` and `DELETE /admin/:sid/:key`, open/copy share-link buttons, and per-file/per-bucket download counters persisted in metadata. The routes added here (`PUT` uploads, self-delete, invites, and admin deletion) live in `lib/wizardRoutes.js`, apart from upstream's `lib/endpoints.js`.
 - **Direct HTTP `PUT` upload API** (upstream [#392](https://github.com/psi-4ward/psitransfer/pull/392)): Streams `PUT /:filename` and `PUT /files/:filename` directly to storage with live byte-limit enforcement, `X-Retention`, `X-Bucket-Password`, `X-Comment`, `X-Sid`, `X-Lock`, `X-Passwd`, `X-Invite-Token`, and JSON/plain-text output.
 - **Uploader self-delete links** (upstream [#392](https://github.com/psi-4ward/psitransfer/pull/392)): Issues a 24-byte random delete token on bucket creation (storing only its SHA-256 hash). `GET /delete/:sid/:token` renders a confirmation page (`public/pug/delete.pug`) so link previewers cannot trigger deletion; `POST` and `DELETE` execute removal.
 - **Upload invite links** (upstream [#392](https://github.com/psi-4ward/psitransfer/pull/392)): `lib/invites.js` persists revocable invite tokens in `<uploadDir>/.invites.json` with expiration, use limits, and optional per-invite `maxFileSize`, `maxBucketSize`, and `retention` caps.
@@ -40,7 +40,7 @@ Measured against the stock upstream build (see `tests/integration/wizard-perf.te
 
 ## Win98 Theme
 
-- `public/assets/styles.css` maps the Bootstrap 3 classes used by upstream Vue components onto vendored [98.css](https://github.com/jdan/98.css) (`public/assets/98/`), preserving clean merges with upstream template updates. Layout and typography use `rem` sizing with Tahoma (`0.875rem`) for crisp scaling on large and high-DPI displays.
+- `public/assets/styles.css` maps the Bootstrap 3 classes used by the original Vue components onto vendored [98.css](https://github.com/jdan/98.css) (`public/assets/98/`). Layout and typography use `rem` sizing with Tahoma (`0.875rem`) for crisp scaling on large and high-DPI displays.
 - `public/pug/` wraps each page in a single window (`partials/window.pug`) with a status bar and Help dialog (`partials/footer.pug`).
 - `vue-awesome` spin/flip keyframes are restated in `styles.css` because the webpack config strips component `<style>` blocks.
 
@@ -68,4 +68,4 @@ git cherry-pick -x <sha>
 
 ## License
 
-PsiTransfer is licensed under BSD-2-Clause ([LICENSE](../LICENSE)). Vendored `98.css` is licensed under MIT ([public/assets/98/LICENSE](../public/assets/98/LICENSE)).
+PsiTransfer and the changes made here are licensed under BSD-2-Clause ([LICENSE](../LICENSE)). Vendored `98.css` is licensed under MIT ([public/assets/98/LICENSE](../public/assets/98/LICENSE)).

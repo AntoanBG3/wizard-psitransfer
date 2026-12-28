@@ -17,6 +17,6 @@ Shared chrome lives in `public/pug/partials/`:
 
 ## Styling
 
-This fork replaces Bootstrap 3 with a Windows 98 theme built on vendored [98.css](https://github.com/jdan/98.css) (`public/assets/98/`). [public/assets/styles.css](../public/assets/styles.css) maps the Bootstrap class names used inside the Vue templates onto `98.css` primitives, so customizing colors, typography, or layout requires editing `public/assets/styles.css` or `public/pug/partials/head_custom.pug` without touching the compiled Vue bundles.
+PsiTransfer's Bootstrap 3 is replaced here with a Windows 98 theme built on vendored [98.css](https://github.com/jdan/98.css) (`public/assets/98/`). [public/assets/styles.css](../public/assets/styles.css) maps the Bootstrap class names used inside the Vue templates onto `98.css` primitives, so customizing colors, typography, or layout requires editing `public/assets/styles.css` or `public/pug/partials/head_custom.pug` without touching the compiled Vue bundles.
 
 In Docker deployments, bind-mount individual overrides over `/app/public/pug/partials/head_custom.pug` or `/app/public/assets/icon.svg` as needed. Because static assets are hashed and pre-compressed in memory at startup (`lib/assetVersion.js`), restart the container after changing static files so the new hash and compressed buffers take effect.

@@ -36,7 +36,7 @@ PSITRANSFER_FILE_UPLOADED_WEBHOOK='"http://notify-service:8080/upload"'
 
 ## Sub-Path Hosting
 
-To serve PsiTransfer under a prefix (for example `/share/`) or move the upload page to a sub-path (for example `/share/upload/`), set `PSITRANSFER_BASE_URL` and optionally `PSITRANSFER_UPLOAD_APP_PATH`. When `uploadAppPath` does not already begin with `baseUrl`, PsiTransfer joins them automatically without duplicating the prefix.
+To serve the app under a prefix (for example `/share/`) or move the upload page to a sub-path (for example `/share/upload/`), set `PSITRANSFER_BASE_URL` and optionally `PSITRANSFER_UPLOAD_APP_PATH`. When `uploadAppPath` does not already begin with `baseUrl`, PsiTransfer joins them automatically without duplicating the prefix.
 
 ## TLS / Reverse Proxy
 

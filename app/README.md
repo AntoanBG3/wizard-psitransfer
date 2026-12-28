@@ -1,4 +1,6 @@
-# PsiTransfer Upload / Download App
+# Upload / Download App
+
+The Vue frontend of wizard-psitransfer, based on the one from [PsiTransfer](https://github.com/psi-4ward/psitransfer).
 
 ## Build Setup
 

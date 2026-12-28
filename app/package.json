@@ -1,6 +1,6 @@
 {
   "name": "psitransfer",
-  "description": "A Vue.js project",
+  "description": "Frontend of wizard-psitransfer, based on PsiTransfer by Christoph Wiechert",
   "version": "0.0.0",
   "author": "Christoph Wiechert <wio@psitrax.de>",
   "private": true,

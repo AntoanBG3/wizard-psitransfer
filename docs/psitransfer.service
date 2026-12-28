@@ -1,6 +1,6 @@
 [Unit]
-Description=PsiTransfer
-Documentation=https://github.com/psi-4ward/psitransfer
+Description=wizard-psitransfer
+Documentation=https://github.com/AntoanBG3/wizard-psitransfer
 After=network.target
 
 [Service]
