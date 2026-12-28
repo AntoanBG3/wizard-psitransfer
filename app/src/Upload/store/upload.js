@@ -26,6 +26,19 @@ let starting = false;
 const activeUploads = new Set();
 const retryTimers = new Set();
 let uploadCancelled = false;
+let nextFileId = 0;
+
+// All files upload at once, so progress arrives hundreds of times a second. It is collected and
+// shown a few times a second: drawing it on every event left the browser no time to send.
+const PROGRESS_INTERVAL = 200;
+const pendingProgress = new Map();
+let progressTimer = null;
+
+function dropProgress() {
+  clearTimeout(progressTimer);
+  progressTimer = null;
+  pendingProgress.clear();
+}
 
 function randomSid() {
   try {
@@ -133,8 +146,12 @@ export default {
     LINK_NAME_TAKEN(state) {
       state.linkNameTaken = true;
     },
-    ADD_FILE(state, file) {
-      state.files.splice(0, 0, file);
+    // the last one added is listed first
+    ADD_FILES(state, files) {
+      state.files = [...files].reverse().concat(state.files);
+    },
+    PROGRESS(state, updates) {
+      for (const [file, progress] of updates) file.progress = progress;
     },
     REMOVE_FILE(state, file) {
       let index = state.files.indexOf(file);
@@ -165,6 +182,7 @@ export default {
         state.files.map(f => f.name),
         files
       );
+      const added = [];
       for (let i = 0; i < files.length; i++) {
         let error = false;
         const { maxFileSize } = rootState.config;
@@ -174,7 +192,8 @@ export default {
             .replace('%%', humanFileSize(maxFileSize))
         }
         // wrap, don't change the HTML5-File-API object
-        commit('ADD_FILE', {
+        added.push({
+          id: nextFileId++,
           _File: files[i],
           name: resolvedNames[i] || files[i].name,
           comment: '',
@@ -187,6 +206,7 @@ export default {
           _conflicts: 0
         });
       }
+      commit('ADD_FILES', added);
     },
 
     removeFile({commit, state}, file) {
@@ -203,6 +223,7 @@ export default {
         clearTimeout(tid);
       }
       retryTimers.clear();
+      dropProgress();
       if (onOnlineHandlerAttached && onOnlineHandler) {
         window.removeEventListener('online', onOnlineHandler);
         onOnlineHandlerAttached = false;
@@ -400,13 +421,16 @@ export default {
               file._retries = 0;
               file._retryDelay = 500;
               const percentage = Math.round(bytesUploaded / bytesTotal * 10000) / 100;
-              commit('UPDATE_FILE', {
-                file,
-                data: { progress: { percentage, humanSize: humanFileSize(bytesUploaded), bytesUploaded } }
-              });
+              pendingProgress.set(file, { percentage, humanSize: humanFileSize(bytesUploaded), bytesUploaded });
+              if (progressTimer === null) progressTimer = setTimeout(() => {
+                const updates = [...pendingProgress];
+                dropProgress();
+                commit('PROGRESS', updates);
+              }, PROGRESS_INTERVAL);
             },
             onSuccess() {
               activeUploads.delete(tusUpload);
+              pendingProgress.delete(file);
               if (uploadCancelled) return;
               commit('UPDATE_FILE', {
                 file, data: {
