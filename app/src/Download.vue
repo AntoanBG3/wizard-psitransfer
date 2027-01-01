@@ -577,8 +577,8 @@
         // Refresh before initiating a full archive when one-time files exist so a
         // slow earlier one-time download cannot leave a stale archive token.
         if (this.hasOneTimeFiles) {
-          await this.refreshBucketMetadata();
-          if (!this.downloadsAvailable) {
+          const refreshed = await this.refreshBucketMetadata();
+          if (!refreshed || !this.downloadsAvailable) {
             this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
             return;
           }
@@ -642,14 +642,10 @@
         // Refresh before submitting when one-time files exist in this bucket so
         // earlier completed streams cannot leave a stale token or missing keys.
         if (this.hasOneTimeFiles) {
-          await this.refreshBucketMetadata();
-          picked = picked.filter(f => this.isSelectable(f));
-          if (!picked.length || !this.archiveToken) {
+          const refreshed = await this.refreshBucketMetadata();
+          const stillAvailable = picked.filter(f => this.isSelectable(f));
+          if (!refreshed || stillAvailable.length !== picked.length || !this.archiveToken) {
             this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
-            return;
-          }
-          if (picked.length === 1) {
-            await this.download(picked[0]);
             return;
           }
         }
