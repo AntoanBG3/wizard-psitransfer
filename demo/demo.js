@@ -12,6 +12,7 @@ document.getElementById('help-button').addEventListener('click', () => {
   document.getElementById('help-text').textContent = hint.textContent;
   document.getElementById('help-subtext').textContent = 'This demo makes ZIP files locally. A self-hosted server also supports tar.gz, expiring links and upload invites.';
 });
+const send = new URLSearchParams(location.search).has('send');
 const samples = require.context('./samples', false, /\.png$/);
 const config = {
   maxBucketSize: 10 * 1024 * 1024,
@@ -27,7 +28,8 @@ async function archive(files) {
   for (const file of files) {
     entries[file.metadata.name] = new Uint8Array(await file.source.arrayBuffer());
   }
-  this.triggerBlobDownload(new Blob([zipSync(entries, { level: 0 })], { type: 'application/zip' }), 'postcards.zip');
+  const zip = new Blob([zipSync(entries, { level: 0 })], { type: 'application/zip' });
+  this.triggerBlobDownload(zip, send ? 'transfer.zip' : 'postcards.zip');
   files.forEach(file => { file.downloaded = true; });
 }
 
@@ -54,7 +56,9 @@ function receive(files, password) {
         if (!this.passwordWrong) open.call(this);
       },
       newSession() { location.href = './?send'; },
-      downloadSelected() { return archive.call(this, this.selectedFiles); },
+      downloadSelected(format, snapshot) {
+        return archive.call(this, snapshot || this.selectedFiles);
+      },
       downloadAll() { return archive.call(this, this.files); },
     },
   });
@@ -77,7 +81,6 @@ const app = new Vue({
 }).$mount('#demo-app');
 
 async function start() {
-  const send = new URLSearchParams(location.search).has('send');
   const files = await Promise.all(samples.keys().map(async key => {
     const response = await fetch(samples(key));
     if (!response.ok) throw Error(key);

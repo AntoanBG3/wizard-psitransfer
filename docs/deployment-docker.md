@@ -1,6 +1,6 @@
 # Hosting Transfer with Docker
 
-The [quickstart](../README.md#quickstart) builds the checkout and listens on `127.0.0.1:8092`. Start there to try a transfer. The admin panel is disabled until you set an admin password.
+The [quickstart](../README.md#quickstart) builds the checkout and listens on `127.0.0.1:8092`. Docker restarts the service after a reboot unless you stopped it manually. The admin panel is disabled until you set an admin password.
 
 ## Passwords and HTTPS
 

@@ -20,9 +20,11 @@ For multiple files, **Download all (ZIP)** and **tar.gz** include the entire tra
 
 ## Invite someone to upload
 
-Set [upload and admin passwords](deployment-docker.md#passwords-and-https), sign in at `/admin` and open **Upload Invites**. Set a use limit, expiry and optional file or transfer size limits. Send the invite to the uploader. Revoke an unused invite from the same page.
+Set [upload and admin passwords](deployment-docker.md#passwords-and-https), sign in at `/admin` and open **Upload Invites**. Choose **Expires** and **Max uses**, add an optional **Label**, then select **Create invite**. Send the link to the uploader. You can revoke it on the same page.
 
-An invite lets someone send files. A download link lets someone receive them. To remove an individual file, open its transfer in the admin panel.
+Use the [invite API](api.md#create-an-invite) to limit the size of each file or the whole transfer, or to set how long the uploaded files stay available.
+
+An invite lets someone send files. A download link lets someone receive them. In the admin panel you can delete individual files from transfers without a download password. For password-protected transfers, you can only delete the whole transfer.
 
 ## Send from a terminal
 

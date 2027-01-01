@@ -10,9 +10,10 @@ fs.mkdirSync(out);
 const copy = (src, dest) => fs.copyFileSync(src, path.join(out, dest));
 for (const name of ['styles.css', 'icon.svg', 'transfer.png']) copy('public/assets/' + name, name);
 // The demo switches views without navigating. Let the existing toolbar follow the active view.
-const toolbar = fs.readFileSync('public/assets/wizard.js', 'utf8')
-  .replace('var s = pages[page]();', `page = body.classList.contains('page-upload') ? 'page-upload' : 'page-download';
+const source = fs.readFileSync('public/assets/wizard.js', 'utf8');
+const toolbar = source.replace('var s = pages[page]();', `page = body.classList.contains('page-upload') ? 'page-upload' : 'page-download';
     var s = pages[page]();`);
+if (toolbar === source) throw Error('Update the demo toolbar for the current wizard.js');
 fs.writeFileSync(path.join(out, 'wizard.js'), toolbar);
 fs.mkdirSync(path.join(out, '98'));
 for (const name of ['98.css', 'LICENSE', 'ms_sans_serif.woff2', 'ms_sans_serif_bold.woff2',

@@ -147,7 +147,7 @@ With `dailyTotals` on (the default), anonymous totals per UTC day are kept in `<
 node cli.js totals        # the last 7 days
 node cli.js totals 30     # the last 30 days
 node cli.js totals 30 --json
-docker exec psitransfer node cli.js totals
+docker compose exec transfer node cli.js totals  # quickstart stack
 ```
 
 Counts are written about ten seconds after a transfer, when the disk is woken for a visitor, and on shutdown. Failed sign-ins and rate limits alone do not wake a sleeping disk and can be up to a day late. Counts not yet written are lost if the process is killed.

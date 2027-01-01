@@ -29,7 +29,7 @@ Drop files into **Transfer**, pick an expiry and share the link. Recipients can 
 
 - **Send** · Add a comment to each file, set a password or make a link you can read aloud. Keep the private delete link if you want to take the files down early.
 - **Receive** · Browse photos, play videos or read text before downloading. Save one file, a selection as a ZIP or the whole transfer.
-- **Collect** · Give someone a one-use upload invite with its own deadline and size limit. Your upload password stays private.
+- **Collect** · Give someone a one-use upload invite with its own deadline. Set size limits through the [API](docs/api.md#create-an-invite). Your upload password stays private.
 - **Automate** · Upload from a terminal with [curl](docs/usage.md#send-from-a-terminal) or use the resumable Tus API.
 
 [Try the demo](https://antoanbg3.github.io/wizard-psitransfer/). Open a postcard, select two and download a ZIP. Choose **New upload** to try the other side. Files stay in the tab. Reloading resets the demo. It creates no public links.
@@ -56,7 +56,7 @@ Open [localhost:8092](http://localhost:8092/). Drop in two files, press **Upload
 
 **On the sending end**, choose how long the files should last. Leave **Link name** blank for a random address. A memorable name such as `trip-photos` requires a password and expires within a day.
 
-![Four files ready to upload with comments, a one-day retention setting and optional link name and password fields](docs/images/upload.png)
+![Four files ready to upload with comment fields, a one-day retention setting and optional link name and password fields](docs/images/upload.png)
 
 ## Self-hosting
 
