@@ -1,0 +1,1013 @@
+/*
+ * wizard: Win98 theme for PsiTransfer, matching the home server's other pages.
+ * 98.css (public/assets/98/98.css, MIT) styles the native elements; this file maps the
+ * Bootstrap 3 class names the Vue templates use onto the same look, so upstream template
+ * changes keep merging cleanly.
+ *
+ * 98.css pins every control to an 11px bitmap font, which is tiny on large and high-DPI
+ * screens. Sizes here are in rem off a root that grows a little with the viewport, as on
+ * kino.peychev.uk; only bevels, outlines and other hairlines stay in px.
+ */
+
+:root {
+  --desk: #008080;
+  --face: #c0c0c0;
+  --hilite: #ffffff;
+  --light: #dfdfdf;
+  --shadow: #808080;
+  --dark: #0a0a0a;
+  --title-a: #000080;
+  --title-b: #1084d0;
+  --title-off-a: #808080;
+  --title-off-b: #b5b5b5;
+  --field: #ffffff;
+  --sel: #000080;
+  --raised: inset -1px -1px var(--dark), inset 1px 1px var(--hilite), inset -2px -2px var(--shadow), inset 2px 2px var(--light);
+  --pressed: inset -1px -1px var(--hilite), inset 1px 1px var(--dark), inset -2px -2px var(--light), inset 2px 2px var(--shadow);
+  --sunken: inset -1px -1px var(--hilite), inset 1px 1px var(--shadow), inset -2px -2px var(--light), inset 2px 2px var(--dark);
+  --etched: inset -1px -1px var(--hilite), inset 1px 1px var(--shadow), inset -2px -2px var(--shadow), inset 2px 2px var(--hilite);
+  --win-font: Tahoma, "MS Sans Serif", Arial, sans-serif;
+  /* one height for every button, text field and select, so a field and the button beside it line up */
+  --control-h: 2.15rem;
+  --gap: 0.9rem;
+  color-scheme: light;
+}
+
+html {
+  font-size: clamp(90%, 0.85rem + 0.2vw, 106%);
+}
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--desk);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1rem;
+  min-height: 100vh;
+  color: #222;
+  font-family: var(--win-font);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.title-bar,
+.window,
+button,
+input,
+label,
+legend,
+option,
+select,
+table,
+textarea {
+  font-family: var(--win-font);
+  font-size: 0.875rem;
+  -webkit-font-smoothing: auto;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+a { color: #0000ee; }
+a:visited { color: #551a8b; }
+
+p { margin: 0 0 0.55rem; }
+h3, h4 { font-size: 0.875rem; font-weight: bold; margin: 0 0 0.55rem; }
+
+[hidden], .hidden { display: none !important; }
+
+/* ---------- page window ---------- */
+
+#main-window {
+  width: 100%;
+  max-width: 60rem;
+}
+
+.title-bar {
+  padding: 0.22rem 0.3rem 0.22rem 0.4rem;
+  min-height: 1.65rem;
+}
+
+.title-bar-text {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  line-height: 1.1;
+}
+
+.title-bar-text img {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+}
+
+.title-bar-controls button {
+  width: 1.3rem;
+  height: 1.2rem;
+  min-width: 20px;
+  min-height: 18px;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+#main-window > .window-body {
+  margin: var(--gap);
+  position: relative;
+}
+
+.status-bar-field {
+  padding: 0.15rem 0.3rem;
+  font-size: 0.8rem;
+}
+
+.status-bar-field:first-child {
+  flex: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* help opens over the page window, like a Win98 dialog over its parent */
+#help-window {
+  position: fixed;
+  top: 6rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(28rem, calc(100vw - 32px));
+  z-index: 1100;
+}
+#help-window .window-body { margin: var(--gap); }
+.help-open #main-window > .title-bar,
+.help-open .panel-primary > .panel-heading,
+.help-open .panel-info > .panel-heading {
+  background: linear-gradient(90deg, var(--title-off-a), var(--title-off-b));
+}
+.help-open #main-window > .title-bar .title-bar-text { color: var(--light); }
+
+/* a password prompt is a small dialog, not a full-width window */
+body[data-state=login] #main-window,
+body[data-state=locked] #main-window { max-width: 30rem; }
+body[data-state=login] .well,
+body[data-state=locked] .well { max-width: none; margin-bottom: 0; }
+body[data-state=loading] .window-body { min-height: 8.5rem; }
+
+/* nothing to start over from on a fresh upload page */
+
+#help-window .buttons { display: flex; justify-content: flex-end; margin-top: var(--gap); }
+#help-window .buttons button { min-width: 6.25rem; min-height: var(--control-h); }
+
+/* ---------- Bootstrap layout helpers ---------- */
+
+/* every block in the window shares the same edges and one gap */
+.upload-app, .download-app, .upload-app > div,
+.row, .col-xs-12, .col-sm-7, .col-sm-5 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.row { margin: 0; }
+.upload-app > *, .upload-app > div > *, .download-app > *, .row > *, .col-sm-7 > *, .col-sm-5 > * { margin: 0 !important; }
+
+.pull-right { float: right; }
+.pull-left { float: left; }
+.text-right { text-align: right; }
+.text-danger { color: #a00000; }
+.text-success { color: #006000; }
+.text-muted { color: #404040; }
+
+@media (max-width: 767px) {
+  .hidden-xs { display: none !important; }
+}
+
+/* ---------- buttons: Bootstrap .btn renders as a Win98 push button ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 5.5rem;
+  min-height: var(--control-h);
+  padding: 0 0.85rem;
+  border: none;
+  border-radius: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  color: #222 !important;
+  font-family: var(--win-font);
+  font-size: 0.875rem;
+  font-weight: normal;
+  line-height: 1.2;
+  text-decoration: none !important;
+  text-shadow: none;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.btn:active:not([disabled]),
+.btn.active,
+button.btn:not(:disabled):active {
+  box-shadow: var(--pressed);
+  padding: 2px calc(0.85rem - 1px) 0 calc(0.85rem + 1px);
+  text-shadow: none;
+}
+.btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+.btn-danger { color: #a00000 !important; }
+.btn[disabled] {
+  color: var(--shadow) !important;
+  text-shadow: 1px 1px 0 var(--hilite);
+  cursor: default;
+  pointer-events: none;
+}
+.btn-sm { min-width: 0; padding: 0 0.55rem; }
+.btn-sm:active:not([disabled]),
+button.btn-sm:not(:disabled):active { padding: 2px calc(0.55rem - 1px) 0 calc(0.55rem + 1px); }
+.btn-xs { min-width: 1.75rem; min-height: 1.6rem; padding: 0 0.35rem; }
+.btn-xs:active:not([disabled]),
+button.btn-xs:not(:disabled):active { padding: 2px calc(0.35rem - 1px) 0 calc(0.35rem + 1px); }
+.btn-lg {
+  min-height: 2.4rem;
+  min-width: 8rem;
+  font-weight: bold;
+}
+/* the main action of a form gets the Win98 "default button" border */
+#uploadBtn, #uploadRetryBtn, .well button[type=submit], button.decrypt {
+  outline: 1px solid #000;
+  outline-offset: -1px;
+}
+
+.btn-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+/* vue-awesome's own icon CSS: the webpack config drops Vue components' <style> blocks
+   (upstream PR #315), so spin and flip are restated here */
+.fa-icon { display: inline-block; vertical-align: middle; fill: currentColor; overflow: visible; }
+.fa-icon > g { transform-origin: 50% 50%; }
+.fa-flip-horizontal { transform: scale(-1, 1); }
+.fa-flip-vertical { transform: scale(1, -1); }
+.fa-flip-both { transform: scale(-1, -1); }
+.fa-spin > g { animation: fa-spin 1s infinite steps(8); }
+.fa-pulse > g { animation: fa-spin 1s infinite steps(8); }
+@keyframes fa-spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .fa-spin > g, .fa-pulse > g { animation-duration: 3s; } }
+.fa-fw { width: 1.25em; }
+.btn .fa-icon { flex: none; }
+.btn a, .btn a:visited { color: inherit; display: inline-flex; }
+
+/* new upload / refresh: a toolbar button above the content */
+.page-admin .btn-admin-refresh { display: none !important; }
+.page-admin tfoot .wizard-copy { min-height: 1.75rem; }
+/* "New upload" is shown as a copy in the success box or the Files title bar (wizard.js) */
+.page-upload .btn-new-session, .page-download .btn-new-session { display: none !important; }
+/* likewise "Add files" moves to the Files title bar */
+.page-upload .upload-files .panel-body > .text-right { display: none; }
+.panel-heading > .wizard-copy { margin: -2px -1px -2px 0.55rem; float: right; min-height: 1.6rem; }
+
+/* ---------- panels: nested windows; the heading is the title bar ---------- */
+
+.panel {
+  background: var(--face);
+  box-shadow: var(--raised);
+  padding: 3px;
+  margin: 0;
+}
+.panel-heading {
+  display: flow-root;
+  background: linear-gradient(90deg, var(--title-off-a), var(--title-off-b));
+  color: #fff;
+  padding: 0.22rem 0.3rem 0.22rem 0.4rem;
+  min-height: 1.65rem;
+  font-weight: bold;
+}
+.panel-primary > .panel-heading,
+.panel-info > .panel-heading {
+  background: linear-gradient(90deg, var(--title-a), var(--title-b));
+}
+.panel-heading strong { line-height: 1.2rem; }
+.panel-heading .btn { min-height: 1.6rem; }
+.panel-body { padding: 0.55rem 0.35rem 0.35rem; }
+.panel-body::after { content: ""; display: table; clear: both; }
+
+/* ---------- wells: an etched group box ---------- */
+
+.well {
+  display: flow-root;
+  box-shadow: var(--etched);
+  padding: var(--gap);
+  margin-bottom: var(--gap);
+}
+
+/* ---------- forms ---------- */
+
+.form-group { margin-bottom: 0.7rem; }
+label { display: inline-block; margin-bottom: 0.3rem; }
+
+input[type=email],
+input[type=number],
+input[type=password],
+input[type=search],
+input[type=tel],
+input[type=text],
+input[type=url] {
+  height: var(--control-h);
+  padding: 0.22rem 0.55rem;
+  line-height: 1.25;
+}
+
+.form-control,
+input.form-control,
+select.form-control {
+  display: block;
+  width: 100%;
+  min-height: var(--control-h);
+}
+select, select.form-control { height: var(--control-h); }
+.input-sm,
+input.input-sm,
+input.form-control.input-sm,
+select.form-control.input-sm {
+  height: 1.75rem;
+  min-height: 1.75rem;
+}
+.form-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem;
+  margin-bottom: 0.7rem;
+}
+.form-inline .form-group { margin: 0; min-width: 0; }
+.form-inline label { display: block; margin-bottom: 0.22rem; }
+.form-inline .btn-sm { height: 1.75rem; min-height: 1.75rem; }
+
+.input-group { display: flex; align-items: stretch; }
+.input-group .form-control { flex: 1 1 auto; min-width: 0; }
+.input-group-addon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.3rem;
+  margin-left: 0.3rem;
+  background: var(--face);
+  box-shadow: var(--raised);
+  cursor: pointer;
+}
+.input-group-addon:active { box-shadow: var(--pressed); }
+.has-error .form-control { outline: 1px solid #a00000; outline-offset: -1px; }
+
+/* ---------- alerts: an error line in a sunken field ---------- */
+
+.alert {
+  display: block;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 0.55rem 0.7rem;
+  margin-bottom: var(--gap);
+}
+.alert-danger { color: #a00000; }
+
+/* ---------- progress: a sunken track with a navy fill ---------- */
+
+.progress {
+  position: relative;
+  height: 1.6rem;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 3px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  max-width: 100%;
+  background: repeating-linear-gradient(90deg, var(--sel) 0 0.55rem, transparent 0.55rem 0.7rem);
+  color: #fff;
+  line-height: calc(1.6rem - 6px);
+  white-space: nowrap;
+  transition: width 0.2s linear;
+}
+.overall-process-bar { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.overall-process-text { color: #222; }
+.upload-files .progress { height: 0.85rem; padding: 2px; margin-top: 0.3rem; }
+
+/* ---------- tables: a white list in a sunken frame ---------- */
+
+.table-scroll {
+  overflow-x: auto;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 2px;
+}
+.table-scroll > .table { box-shadow: none; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  white-space: normal;
+  margin: 0;
+}
+.table > tbody > tr > td,
+.table > thead > tr > th,
+.table > tfoot > tr > td {
+  padding: 0.45rem;
+  vertical-align: middle;
+  border: 0;
+}
+.table > tbody > tr > td:first-child,
+.table > tfoot > tr > td:first-child { padding-left: 0.55rem; }
+.table > tbody > tr > td:last-child,
+.table > tfoot > tr > td:last-child { padding-right: 0.55rem; }
+.table > tbody > tr + tr > td,
+.table > tbody + tbody > tr:first-child > td { border-top: 1px dotted var(--face); }
+.table > thead > tr > th {
+  position: static;
+  background: var(--face);
+  box-shadow: var(--raised);
+  padding: 0.22rem 0.45rem;
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+.table-hover > tbody > tr:hover,
+.table-hover > tbody > tr:focus {
+  background: var(--sel);
+  color: #fff;
+  outline: none;
+}
+.table-hover > tbody > tr:hover .text-success,
+.table-hover > tbody > tr:focus .text-success { color: #9f9; }
+.table p { margin: 0 0 0.3rem; }
+.table p:last-child { margin: 0; }
+.table strong { word-break: break-word; }
+
+/* ---------- modal: a centred window ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  overflow-y: auto;
+  padding: 1.5rem 0.9rem;
+  outline: 0;
+}
+.background-darken { background: rgba(0, 0, 0, 0.35); }
+.modal-dialog {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 72rem;
+}
+.modal-content {
+  position: relative;
+  background: var(--face);
+  box-shadow: inset -1px -1px var(--dark), inset 1px 1px var(--light), inset -2px -2px var(--shadow), inset 2px 2px var(--hilite);
+  padding: 3px;
+}
+.modal-header { position: relative; }
+.modal-title { margin: 0; font-size: 0.875rem; font-weight: normal; }
+/* sits on the preview title bar: 1.65rem tall, so 0.225rem above and below a 1.2rem button */
+.modal-header .close {
+  position: absolute;
+  top: 0.225rem;
+  right: 0.3rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.3rem;
+  height: 1.2rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  border: 0;
+  font-size: 0;
+  line-height: 0;
+  cursor: pointer;
+}
+.modal-header .close::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 7px;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg width='8' height='7' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M0 0h2v1h1v1h2V1h1V0h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V6H5V5H3v1H2v1H0V6h1V5h1V4h1V3H2V2H1V1H0V0z' fill='%23000'/%3E%3C/svg%3E") no-repeat;
+}
+.modal-header .close:active { box-shadow: var(--pressed); }
+.modal-body { padding: 0.55rem 0.35rem 0.35rem; }
+.modal-body pre {
+  margin: 0;
+  max-height: 70vh;
+  overflow: auto;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 0.55rem;
+  font-size: 0.8125rem;
+}
+.preview-content { text-align: center; }
+.preview-content pre { text-align: left; }
+.preview-image-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 10rem;
+}
+.preview-image-stage img.is-loading {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.modal-body img,
+.modal-body video {
+  max-width: 100%;
+  max-height: 75vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  box-shadow: var(--sunken);
+  padding: 2px;
+  background: var(--field);
+}
+
+/* preview header: file name as the title bar, navigation underneath as a toolbar */
+.preview-modal .header > p {
+  display: flex;
+  align-items: center;
+  min-height: 1.65rem;
+  margin: 0;
+  padding: 0.22rem 1.9rem 0.22rem 0.4rem;
+  background: linear-gradient(90deg, var(--title-a), var(--title-b));
+  color: #fff;
+  font-weight: bold;
+  line-height: 1.1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview-modal .header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.3rem 0.15rem;
+}
+.preview-modal .header .btn-group { margin-left: auto; }
+.preview-modal .btn-preview-download { font-weight: bold; }
+.preview-modal .preview-error { margin-bottom: 0.45rem; }
+
+/* ---------- file icons ---------- */
+
+td.file-icon { width: 4rem; text-align: center; color: var(--sel); }
+.file-icon img {
+  width: 3.4rem;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.table-hover > tbody > tr:hover td.file-icon,
+.table-hover > tbody > tr:focus td.file-icon { color: #fff; }
+
+/* ---------- upload page ---------- */
+
+.upload-app .share-link {
+  margin-top: 0.55rem;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 0.45rem 0.55rem;
+  word-break: break-all;
+}
+.upload-app .share-link .title { font-weight: bold; margin-right: 0.3rem; }
+.upload-app .delete-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.55rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+.upload-app .delete-link-hint { flex: 1 1 14rem; min-width: 0; }
+.upload-app .delete-link-actions { flex: none; margin-left: auto; }
+.upload-app .delete-link-actions .btn { font-size: 0.8rem; }
+.upload-app .overall-process .col-xs-12 { flex-direction: row; align-items: center; gap: 0.55rem; }
+.upload-app .overall-process .col-xs-12 > .fa-icon { float: none !important; margin: 0 !important; flex: none; }
+.upload-app .overall-process .btn { flex: none; }
+.upload-success-btns,
+.upload-deleted-btns { margin-left: 0.55rem; }
+.upload-app h3.text-success,
+.upload-app h3.text-info { line-height: var(--control-h); margin: 0; }
+.upload-app h3.text-info { color: #222; }
+
+.upload-files .empty-files-big-plus {
+  text-align: center;
+  padding: 1.5rem 0.55rem;
+  margin-bottom: 0.3rem;
+  background: var(--field);
+  box-shadow: var(--sunken);
+  outline: 1px dotted var(--shadow);
+  outline-offset: -6px;
+}
+.upload-files .empty-files-big-plus a { color: #222; text-decoration: none; }
+.upload-files .empty-files-big-plus .fa-icon { color: var(--shadow); }
+.upload-files .table { margin-bottom: 0; }
+.upload-files .table:not(:has(tr)) { display: none; }
+.upload-files td.btns { width: 2.6rem; text-align: center; }
+.upload-files td.btns a { color: #222; display: inline-flex; padding: 0.45rem; }
+.upload-files .alert { margin: 0.3rem 0 0; padding: 0.3rem 0.45rem; }
+.upload-files .text-right .btn { min-width: 2.8rem; }
+.upload-files small { color: #404040; }
+
+.upload-uploadPassword, .download-app > .well { max-width: 28rem; }
+
+/* drag-drop puts .drag on <body> while files are dragged over the page */
+#dropHelper { display: none; }
+.drag #dropHelper {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  outline: 3px dotted #fff;
+  outline-offset: -12px;
+  pointer-events: none;
+}
+.drag #dropHelper::before {
+  content: "Drop the files to add them";
+  background: var(--face);
+  box-shadow: var(--raised);
+  padding: 1rem 1.5rem;
+  font-weight: bold;
+}
+
+/* ---------- download page ---------- */
+
+.download-app.has-selection { padding-bottom: 4.5rem; }
+.download-app .files-summary { font-weight: normal; font-size: 0.8rem; opacity: 0.92; }
+.download-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+.download-toolbar-actions,
+.download-toolbar-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.download-toolbar .btn-download-all { font-weight: bold; }
+.file-grid-wrap {
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 0.55rem;
+}
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.65rem;
+}
+.file-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  padding: 3px;
+}
+.file-card.is-selected {
+  background: #d7e1f7;
+  outline: 2px solid var(--sel);
+  outline-offset: -2px;
+}
+.file-card.is-unavailable { opacity: 0.65; }
+.file-card.is-unavailable .file-thumb-hit,
+.file-card.is-unavailable .file-info { cursor: default; }
+.file-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #e6e6e6;
+  box-shadow: var(--sunken);
+  overflow: hidden;
+}
+.file-thumb-hit {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.file-thumb-hit:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+.file-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.file-thumb-icon {
+  color: var(--sel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.file-thumb-icon .fa-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.file-video-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.15rem;
+  pointer-events: none;
+}
+.file-select-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.35rem;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.file-select-btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+.file-select-box {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.file-select-btn.checked .file-select-box {
+  background: var(--sel);
+  box-shadow: var(--pressed);
+}
+.file-select-box .fa-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.file-done-badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #007a00;
+  color: #fff;
+  box-shadow: var(--raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.file-done-badge .fa-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.15rem 0.15rem 0.25rem;
+  min-width: 0;
+}
+.file-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.file-name {
+  font-size: 0.8rem;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.file-sub {
+  font-size: 0.72rem;
+  color: #404040;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.file-dl-btn {
+  flex: none;
+  min-width: 2.15rem;
+  width: 2.15rem;
+  min-height: 2.15rem;
+  height: 2.15rem;
+  padding: 0 !important;
+}
+.selection-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 1020;
+  width: min(36rem, calc(100vw - 1.1rem));
+  padding: 3px;
+  background: var(--face);
+  box-shadow: var(--raised), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.selection-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+}
+.selection-count {
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.selection-size { color: #404040; }
+.selection-bar .btn-download-selected {
+  font-weight: bold;
+  outline: 1px solid #000;
+  outline-offset: -1px;
+}
+.hidden-download-frame {
+  display: none;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+/* ---------- admin page ---------- */
+
+.bucket { cursor: pointer; }
+tbody.expanded { background: #ffffe1; }
+tbody.expanded .bucket td { font-weight: bold; }
+.table tr.file td:first-child { padding-left: 1.7rem; }
+.table tfoot td { border-top: 1px solid var(--shadow); font-weight: bold; }
+.table-hover > tbody > tr.empty-row:hover,
+.table-hover > tbody > tr.empty-row:focus { background: transparent; color: inherit; }
+
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 600px) {
+  body { padding: 0.9rem 0.55rem; }
+  #main-window > .window-body { margin: 0.55rem; }
+  /* 16px stops iOS zooming into a field on focus */
+  input.form-control, select.form-control, .well input { font-size: 16px; }
+  .upload-success-btns,
+  .upload-deleted-btns { float: none !important; display: flex; margin: 0 0 0.55rem; width: 100%; }
+  .upload-success-btns .btn,
+  .upload-deleted-btns .btn { flex: 1 1 0; min-width: 0; padding: 0 0.3rem; }
+  .modal { padding: 0.55rem 0.3rem; }
+  .file-grid-wrap { padding: 0.4rem; }
+  .file-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .file-dl-btn {
+    min-width: 2.35rem;
+    width: 2.35rem;
+    min-height: 2.35rem;
+    height: 2.35rem;
+  }
+  .preview-modal .header .btn {
+    min-height: 2.25rem;
+    padding: 0 0.55rem;
+  }
+}
+
+/* the bucket table has seven columns: give it room, and keep each row's actions on one line */
+.page-admin #main-window { max-width: 80rem; }
+.page-admin .admin-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.page-admin .table td, .page-admin .table th { white-space: nowrap; }
+.page-admin .table .btn-group { flex-wrap: nowrap; }
+.page-admin .admin-buckets { table-layout: fixed; min-width: 60rem; }
+.page-admin .admin-invites { table-layout: fixed; min-width: 46rem; }
+.page-admin col.col-date { width: 9.5rem; }
+.page-admin col.col-num { width: 5.5rem; }
+.page-admin col.col-size { width: 6.25rem; }
+.page-admin col.col-actions { width: 7.5rem; }
+.page-admin col.col-invite-label { width: 10rem; }
+.page-admin col.col-invite-uses { width: 4.75rem; }
+.page-admin col.col-invite-actions { width: 5.5rem; }
+.page-admin .bucket-cell { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.page-admin .bucket-toggle { flex: none; width: 0.75rem; text-align: center; }
+.page-admin .bucket-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-admin .bucket-key { flex: none; }
+.page-admin td.file-name,
+.page-admin td.col-truncate,
+.page-admin td.invite-url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-admin .invite-label { flex: 1 1 13rem; }
+.page-admin .invite-expires { flex: 0 0 8rem; }
+.page-admin .invite-uses { flex: 0 0 5.5rem; }
+
+/* Settings: retention and password side by side, upload button under them */
+.upload-app .col-sm-5 .panel-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.55rem var(--gap);
+}
+.upload-app .col-sm-5 .panel-body > * { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.upload-app .col-sm-5 .panel-body::after { display: none; }
+/* the link a name gives, on a row of its own under the fields and the button */
+.upload-app .col-sm-5 .panel-body > .link-name-hint { flex: 1 1 100%; order: 1; overflow-wrap: anywhere; }
+.link-name-hint > span { margin-right: 0.55rem; }
+.page-upload .col-sm-5 > .text-right { display: none !important; }
+/* the Upload / Retry button sits at the end of the Settings row (wizard.js) */
+#wizard-upload {
+  flex: none;
+  min-width: 7rem;
+  min-height: var(--control-h);
+  font-weight: bold;
+  text-transform: capitalize;
+  outline: 1px solid #000;
+  outline-offset: -1px;
+}
+
+/* the "not found" and self-delete pages are message boxes */
+.page-error #main-window,
+.page-delete #main-window { max-width: 30rem; }
+.page-error .window-body > p:last-child,
+.page-delete .window-body > p:last-child,
+.page-delete .window-body > form:last-child { margin: 0; }
+.page-delete .delete-files { margin: 0 0 var(--gap); padding-left: 1.3rem; }
+.page-delete .delete-files li { word-break: break-word; margin-bottom: 0.15rem; }
+
+/* the dropdown button fills the field's height, drawn like 98.css's own button */
+select, select.form-control {
+  padding: 0.22rem 2rem 0.22rem 0.55rem;
+  background:
+    var(--select-arrow) no-repeat right 8px center / 7px 4px,
+    linear-gradient(var(--dark), var(--dark)) no-repeat right 2px top 2px / 1px calc(100% - 4px),
+    linear-gradient(var(--dark), var(--dark)) no-repeat right 2px bottom 2px / 18px 1px,
+    linear-gradient(var(--shadow), var(--shadow)) no-repeat right 3px top 3px / 1px calc(100% - 6px),
+    linear-gradient(var(--shadow), var(--shadow)) no-repeat right 3px bottom 3px / 16px 1px,
+    linear-gradient(var(--light), var(--light)) no-repeat right 19px top 2px / 1px calc(100% - 4px),
+    linear-gradient(var(--light), var(--light)) no-repeat right 2px top 2px / 18px 1px,
+    linear-gradient(var(--hilite), var(--hilite)) no-repeat right 18px top 3px / 1px calc(100% - 6px),
+    linear-gradient(var(--hilite), var(--hilite)) no-repeat right 3px top 3px / 16px 1px,
+    linear-gradient(var(--face), var(--face)) no-repeat right 2px center / 18px calc(100% - 4px),
+    var(--field);
+  --select-arrow: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z' fill='%23000'/%3E%3C/svg%3E");
+}
+select:disabled {
+  --select-arrow: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z' fill='%23808080'/%3E%3C/svg%3E");
+  background-color: var(--face);
+}
