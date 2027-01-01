@@ -12,7 +12,7 @@
       'Files are deleted when they expire. A one-time link stops working after the first download.'
     ],
     'page-download': [
-      'Click any file in the list to download it, or use the zip / tar.gz buttons to download all files at once. Use the eye button to preview a file. Swipe a photo or use the arrow keys to browse.',
+      'Tap any photo or video to view it full-screen, or use the download button on a tile to save it right away. Select multiple files to download them together, or use Download all to get everything as a ZIP.',
       'Files are removed automatically when they expire. A one-time link stops working after the first download.'
     ],
     'page-admin': [
@@ -71,8 +71,8 @@
     },
     'page-download': function () {
       if ($('.download-app .well input[type=password]')) return ['locked', 'This transfer is password protected.'];
-      var n = count('table.files tbody tr');
-      if (n) return ['list', files(n) + '. Click one to download it' + (n > 1 && $('.btn-download-archive') ? ', or get them all as zip or tar.gz.' : '.')];
+      var n = count('.file-card');
+      if (n) return ['list', files(n) + '. Tap a photo to preview it, or use the download button on any tile.'];
       return ['loading', 'Loading...'];
     },
     'page-admin': function () {
@@ -122,7 +122,7 @@
       var upload = vshown('#uploadRetryBtn') ? $('#uploadRetryBtn') : vshown('#uploadBtn') ? $('#uploadBtn') : null;
       want('wizard-upload', upload, $('.col-sm-5 .panel-body'), null, true);
     } else if (page === 'page-download') {
-      want('wizard-new', newSession, $('.download-app .btn-download-archive') || $('.download-app .panel-heading'));
+      want('wizard-new', newSession, $('.download-app .panel-heading'));
     } else if (page === 'page-admin') {
       want('wizard-refresh', $('.btn-admin-refresh'), $('.page-admin tfoot td:first-child'), 'Refresh');
     }

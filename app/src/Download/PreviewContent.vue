@@ -2,19 +2,29 @@
   .preview-content
     p.text-danger(v-if="failed", role="alert") {{ retry ? $root.lang.previewBusy : $root.lang.noPreviewAvailable }}
     p(v-else-if="loading", role="status") {{ $root.lang.loadingPreview }}
-    img(
+    .preview-image-stage(
       v-else-if="file.previewType === 'image'"
-      :src="file.url"
-      :alt="file.metadata.name"
-      @error="failed = true"
       @touchstart.passive="startSwipe"
       @touchend.passive="endSwipe"
     )
+      img.preview-thumb-placeholder(
+        v-if="!fullLoaded && file.thumbUrl && !file.thumbFailed"
+        :src="file.thumbUrl"
+        :alt="file.metadata.name"
+      )
+      img(
+        :src="file.url"
+        :alt="file.metadata.name"
+        :class="{ 'is-loading': !fullLoaded && file.thumbUrl && !file.thumbFailed }"
+        @load="fullLoaded = true"
+        @error="failed = true"
+      )
     pre(v-else-if="file.previewType === 'text'", :style="{'white-space':lineWrap?'pre-wrap':'pre'}") {{ text }}
     div(v-else)
       //- WebKit can stall on metadata-only loads of a fragmented MP4 blob.
       video(
         controls playsinline
+        :poster="file.thumbUrl && !file.thumbFailed ? file.thumbUrl : undefined"
         :preload="clip ? 'auto' : 'metadata'"
         :src="clip || file.url"
         @error="failed = true"
@@ -28,7 +38,7 @@
   export default {
     props: ['file', 'lineWrap'],
     data() {
-      return { loading: false, failed: false, retry: false, text: '', clip: null };
+      return { loading: false, failed: false, retry: false, fullLoaded: false, text: '', clip: null };
     },
 
     async created() {

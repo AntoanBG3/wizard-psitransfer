@@ -36,10 +36,11 @@ PSITRANSFER_FILE_UPLOADED_WEBHOOK='"http://notify-service:8080/upload"'
 
 ## File and link previews
 
-The eye button opens one file at a time. Swipe a photo or use the arrow keys to browse. One-time files have no preview because fetching the original would use up the download.
+Files appear in a grid with small thumbnails for photos and videos. Tap any photo, video, or text file to view it full-screen, swipe or use the arrow keys to browse, or use the download and selection controls to save individual or selected files. One-time files have no thumbnail or preview because fetching the original would use up the download.
 
-- `PSITRANSFER_MAX_PREVIEW_SIZE` limits previews to 128 MiB (134217728 bytes) by default. An existing override still applies.
+- `PSITRANSFER_MAX_PREVIEW_SIZE` limits previews and thumbnails to 128 MiB (134217728 bytes) by default. An existing override still applies.
 - `PSITRANSFER_MAX_TEXT_PREVIEW_SIZE` also limits text to 2 MiB (2097152 bytes) by default because the browser displays the entire file as text.
+- The server generates and caches small JPEG thumbnails (`/files/<fid>/thumb.jpg`) on demand with FFmpeg (at most two conversions at once) and removes them when the file expires or is deleted.
 - The browser plays supported MP4, MOV, WebM and Ogg video directly. For AVI, the server converts up to the first minute to MP4 on demand. Docker includes FFmpeg. For a manual installation, put `ffmpeg` with libx264 and AAC support on the server's PATH.
 - Each client IP can request 20 AVI previews per minute across all transfers. The server runs at most two conversions at once and stops each after 30 seconds. Original downloads and photo previews remain available when a limit is reached.
 

@@ -27,9 +27,22 @@
     },
 
     mounted() {
+      this._previousFocus = document.activeElement;
       this.$nextTick(function() {
-        this.$refs.modal.focus();
+        if (this.$refs.modal) this.$refs.modal.focus();
       });
+    },
+
+    beforeDestroy() {
+      const prev = this._previousFocus;
+      this._previousFocus = null;
+      if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+        try {
+          prev.focus({ preventScroll: true });
+        } catch {
+          prev.focus();
+        }
+      }
     },
 
     methods: {
