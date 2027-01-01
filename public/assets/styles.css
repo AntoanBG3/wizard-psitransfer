@@ -518,6 +518,18 @@ select.form-control.input-sm {
 }
 .preview-content { text-align: center; }
 .preview-content pre { text-align: left; }
+.preview-image-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 10rem;
+}
+.preview-image-stage img.is-loading {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
 .modal-body img,
 .modal-body video {
   max-width: 100%;
@@ -547,11 +559,13 @@ select.form-control.input-sm {
 }
 .preview-modal .header > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
   padding: 0.45rem 0.3rem 0.15rem;
 }
 .preview-modal .header .btn-group { margin-left: auto; }
+.preview-modal .btn-preview-download { font-weight: bold; }
 
 /* ---------- file icons ---------- */
 
@@ -640,11 +654,234 @@ td.file-icon { width: 4rem; text-align: center; color: var(--sel); }
 
 /* ---------- download page ---------- */
 
-.download-app .btn-download-archive { margin: -1px -1px 0 0.55rem; }
-.download-app .file-size { margin-left: 0.55rem; font-weight: normal; }
-.download-app table.files td .btn-group { margin-left: 0.55rem; }
-.download-app table.files td .btn { min-height: 1.85rem; padding: 0 0.45rem; }
-.download-app .downloaded { margin: 0.45rem; color: #006000; }
+.download-app.has-selection { padding-bottom: 4.5rem; }
+.download-app .files-summary { font-weight: normal; font-size: 0.8rem; opacity: 0.92; }
+.download-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-bottom: 0.55rem;
+}
+.download-toolbar-actions,
+.download-toolbar-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.download-toolbar .btn-download-all { font-weight: bold; }
+.file-grid-wrap {
+  background: var(--field);
+  box-shadow: var(--sunken);
+  padding: 0.55rem;
+}
+.file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.65rem;
+}
+.file-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--face);
+  box-shadow: var(--raised);
+  padding: 3px;
+}
+.file-card.is-selected {
+  background: #d7e1f7;
+  outline: 2px solid var(--sel);
+  outline-offset: -2px;
+}
+.file-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: #e6e6e6;
+  box-shadow: var(--sunken);
+  overflow: hidden;
+}
+.file-thumb-hit {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.file-thumb-hit:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+.file-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.file-thumb-icon {
+  color: var(--sel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.file-thumb-icon .fa-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.file-video-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0.15rem;
+  pointer-events: none;
+}
+.file-select-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.4rem;
+  height: 2.4rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.35rem;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.file-select-btn:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+.file-select-box {
+  width: 1.35rem;
+  height: 1.35rem;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--sunken);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+.file-select-btn.checked .file-select-box {
+  background: var(--sel);
+  box-shadow: var(--pressed);
+}
+.file-select-box .fa-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.file-done-badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #007a00;
+  color: #fff;
+  box-shadow: var(--raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.file-done-badge .fa-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.file-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.15rem 0.15rem 0.25rem;
+  min-width: 0;
+}
+.file-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+.file-name {
+  font-size: 0.8rem;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
+}
+.file-sub {
+  font-size: 0.72rem;
+  color: #404040;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+.file-dl-btn {
+  flex: none;
+  min-width: 2.15rem;
+  width: 2.15rem;
+  min-height: 2.15rem;
+  height: 2.15rem;
+  padding: 0 !important;
+}
+.selection-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0.75rem;
+  transform: translateX(-50%);
+  z-index: 1020;
+  width: min(36rem, calc(100vw - 1.1rem));
+  padding: 3px;
+  background: var(--face);
+  box-shadow: var(--raised), 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.selection-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.4rem 0.5rem;
+}
+.selection-count {
+  font-size: 0.85rem;
+  min-width: 0;
+}
+.selection-size { color: #404040; }
+.selection-bar .btn-download-selected {
+  font-weight: bold;
+  outline: 1px solid #000;
+  outline-offset: -1px;
+}
+.hidden-download-frame {
+  display: none;
+  width: 0;
+  height: 0;
+  border: 0;
+}
 
 /* ---------- admin page ---------- */
 
@@ -669,6 +906,21 @@ tbody.expanded .bucket td { font-weight: bold; }
   .upload-success-btns .btn,
   .upload-deleted-btns .btn { flex: 1 1 0; min-width: 0; padding: 0 0.3rem; }
   .modal { padding: 0.55rem 0.3rem; }
+  .file-grid-wrap { padding: 0.4rem; }
+  .file-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+  .file-dl-btn {
+    min-width: 2.35rem;
+    width: 2.35rem;
+    min-height: 2.35rem;
+    height: 2.35rem;
+  }
+  .preview-modal .header .btn {
+    min-height: 2.25rem;
+    padding: 0 0.55rem;
+  }
 }
 
 /* the bucket table has seven columns: give it room, and keep each row's actions on one line */

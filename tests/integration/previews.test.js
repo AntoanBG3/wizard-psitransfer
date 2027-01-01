@@ -127,3 +127,131 @@ test('a camera AVI plays as MP4 and the original stays intact', async t => {
   const bad = await upload('broken.avi', 'invalid');
   assert.equal((await fetch(bad.fileUrl + '/preview.mp4')).status, 422);
 });
+
+test('thumbnail endpoint validates keys, limits, one-time files and non-media types', async t => {
+  const photo = await upload('sample.JPG', 'not-yet-decoded');
+  const oneTime = await upload('secret.jpg', 'secret-bytes', { 'X-Retention': 'one-time' });
+  const svg = await upload('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  const text = await upload('notes.txt', 'hello');
+
+  assert.equal((await fetch(photo.fileUrl.replace(photo.key, 'bad-key') + '/thumb.jpg')).status, 404);
+  assert.equal((await fetch(photo.fileUrl + '/thumb.jpg', { method: 'HEAD' })).status, 200);
+  assert.equal((await fetch(oneTime.fileUrl + '/thumb.jpg')).status, 404);
+  assert.equal((await fetch(svg.fileUrl + '/thumb.jpg')).status, 404);
+  assert.equal((await fetch(text.fileUrl + '/thumb.jpg')).status, 404);
+  // One-time photo was not consumed by the rejected thumbnail request
+  assert.equal(await (await fetch(oneTime.fileUrl)).text(), 'secret-bytes');
+
+  const oldLimit = config.maxPreviewSize;
+  t.after(() => { config.maxPreviewSize = oldLimit; });
+  config.maxPreviewSize = 4;
+  assert.equal((await fetch(photo.fileUrl + '/thumb.jpg')).status, 404);
+});
+
+test('thumbnails resize photos and videos, apply EXIF rotation, cache and clean up', async t => {
+  if (spawnSync('ffmpeg', ['-version']).error?.code === 'ENOENT') return t.skip('requires ffmpeg');
+  const rawJpg = execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=600x200:d=1',
+    '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'mjpeg', 'pipe:1',
+  ]);
+  // Inject EXIF Orientation=6 (90 CW) so 600x200 landscape becomes portrait
+  const exif = Buffer.from([
+    0xFF, 0xE1, 0x00, 0x22,
+    0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+    0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00,
+    0x01, 0x00,
+    0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00,
+  ]);
+  const orientedJpg = Buffer.concat([rawJpg.subarray(0, 2), exif, rawJpg.subarray(2)]);
+  const photo = await upload('portrait.JPG', orientedJpg);
+
+  const res1 = await fetch(photo.fileUrl + '/thumb.jpg');
+  assert.equal(res1.status, 200);
+  assert.equal(res1.headers.get('content-type'), 'image/jpeg');
+  assert.match(res1.headers.get('cache-control'), /private.*max-age=86400/);
+  const thumbBytes = Buffer.from(await res1.arrayBuffer());
+  assert.equal(thumbBytes[0], 0xff);
+  assert.equal(thumbBytes[1], 0xd8);
+  const dims = execFileSync('ffprobe', [
+    '-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=width,height', '-of', 'csv=p=0', 'pipe:0',
+  ], { input: thumbBytes }).toString().trim();
+  const [w, h] = dims.split(',').map(Number);
+  assert.ok(h > w && h <= 400, `expected portrait thumbnail <= 400px, got ${dims}`);
+
+  // Cached on disk and reused
+  const thumbPath = path.join(dir, photo.sid, photo.key + '.thumb.jpg');
+  assert.equal(fs.existsSync(thumbPath), true);
+  const res2 = await fetch(photo.fileUrl + '/thumb.jpg');
+  assert.equal(res2.status, 200);
+  assert.deepEqual(Buffer.from(await res2.arrayBuffer()), thumbBytes);
+
+  // Deleting via store cleans up the thumbnail file too
+  const store = new Store(dir);
+  await store.del(`${photo.sid}++${photo.key}`);
+  assert.equal(fs.existsSync(thumbPath), false);
+
+  // Corrupt image returns 422 with no-store
+  const bad = await upload('broken.jpg', 'not-a-jpeg');
+  const badRes = await fetch(bad.fileUrl + '/thumb.jpg');
+  assert.equal(badRes.status, 422);
+  assert.match(badRes.headers.get('cache-control'), /no-store/);
+});
+
+test('POST selected-files archive downloads only requested keys and enforces tokens', async () => {
+  const first = await upload('one.txt', 'alpha', { 'X-Lock': 'false' });
+  const second = await upload('two.txt', 'beta', { 'X-Sid': first.sid, 'X-Lock': 'false' });
+  const third = await upload('three.txt', 'gamma', { 'X-Sid': first.sid });
+
+  const meta = await (await fetch(`${base}${first.sid}.json`)).json();
+  assert.equal(meta.items.length, 3);
+  const archiveUrl = `${base}files/${first.sid}++${meta.archiveToken}.zip`;
+
+  // JSON body selects two files
+  const res = await fetch(archiveUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [first.key, third.key] }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/zip');
+  assert.match(res.headers.get('content-disposition'), new RegExp(`${first.sid}-selected\\.zip`));
+  const zipText = Buffer.from(await res.arrayBuffer()).toString('latin1');
+  assert.ok(zipText.includes('one.txt'));
+  assert.ok(zipText.includes('three.txt'));
+  assert.ok(!zipText.includes('two.txt'));
+
+  // Form-encoded body works too
+  const formRes = await fetch(archiveUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `keys=${encodeURIComponent(second.key)}`,
+  });
+  assert.equal(formRes.status, 200);
+  const formZip = Buffer.from(await formRes.arrayBuffer()).toString('latin1');
+  assert.ok(formZip.includes('two.txt'));
+  assert.ok(!formZip.includes('one.txt'));
+
+  // Invalid token -> 404, empty / unmatched keys -> 400
+  const badToken = await fetch(`${base}files/${first.sid}++deadbeef.zip`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [first.key] }),
+  });
+  assert.equal(badToken.status, 404);
+
+  const emptyKeys = await fetch(archiveUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [] }),
+  });
+  assert.equal(emptyKeys.status, 400);
+
+  const unknownKeys = await fetch(archiveUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: ['00000000-0000-4000-8000-000000000000'] }),
+  });
+  assert.equal(unknownKeys.status, 400);
+});

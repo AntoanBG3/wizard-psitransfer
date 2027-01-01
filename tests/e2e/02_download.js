@@ -24,13 +24,13 @@ test.before(async t => {
     .expect(pwdField.exists).notOk()
     .wait(5000)
 
-  // Check file list
+  // Check file grid
   await t
-    .expect(Selector('table.files tr').count).eql(2);
+    .expect(Selector('.file-card').count).eql(2);
 
   // Download file and compare the contents
   // TODO: find out how to use it with browserstack
-  // await t.click(Selector('table.files tr').withText(fileToDownload));
+  // await t.click(Selector('.file-card').withText(fileToDownload).find('.file-dl-btn'));
   // await waitForFileDownload(fileToDownload);
   // await t.expect(await compareFiles('docs/' + fileToDownload, fileToDownload)).ok();
 

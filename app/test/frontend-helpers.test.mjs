@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getPreviewType, extractSidFromPathname } from '../src/common/previewType.js';
+import {
+  BLOB_DOWNLOAD_LIMIT,
+  getPreviewType,
+  hasThumbnail,
+  shouldFetchAsBlob,
+  extractSidFromPathname,
+} from '../src/common/previewType.js';
 import { disambiguateFileNames } from '../src/common/fileNames.js';
 
 test('getPreviewType does not treat OpenXML Office files as text', () => {
@@ -103,4 +109,32 @@ test('photo and video previews use the media limit and skip one-time files', () 
   assert.equal(preview('notes', 'text/plain; charset=utf-8', 512), 'text');
   assert.equal(preview('notes.md', 'text/markdown'), false);
   assert.equal(preview('notes.md', 'text/markdown', 2 << 20), 'text');
+});
+
+test('hasThumbnail enables server thumbnails for raster photos and videos only', () => {
+  const thumb = (name, type, size = 3 << 20, retention = '3600') =>
+    hasThumbnail({ size, metadata: { name, type, retention } }, 128 << 20);
+  assert.equal(thumb('photo.JPG', 'image/jpeg'), true);
+  assert.equal(thumb('photo.png', 'application/octet-stream'), true);
+  assert.equal(thumb('anim.webp', 'image/webp'), true);
+  assert.equal(thumb('still.avif', 'image/avif'), true);
+  assert.equal(thumb('clip.mp4', 'video/mp4'), true);
+  assert.equal(thumb('clip.AVI', 'video/x-msvideo'), true);
+  assert.equal(thumb('vector.svg', 'image/svg+xml'), false);
+  assert.equal(thumb('fav.ico', 'image/x-icon'), false);
+  assert.equal(thumb('notes.txt', 'text/plain'), false);
+  assert.equal(thumb('doc.pdf', 'application/pdf'), false);
+  assert.equal(thumb('huge.jpg', 'image/jpeg', 129 << 20), false);
+  assert.equal(thumb('secret.jpg', 'image/jpeg', 1024, 'one-time'), false);
+});
+
+test('shouldFetchAsBlob buffers normal files and streams large ones', () => {
+  assert.equal(shouldFetchAsBlob(0), true);
+  assert.equal(shouldFetchAsBlob(3 * 1024 * 1024), true);
+  assert.equal(shouldFetchAsBlob(BLOB_DOWNLOAD_LIMIT), true);
+  assert.equal(shouldFetchAsBlob(BLOB_DOWNLOAD_LIMIT + 1), false);
+  assert.equal(shouldFetchAsBlob(-1), false);
+  assert.equal(shouldFetchAsBlob(NaN), false);
+  assert.equal(shouldFetchAsBlob(Infinity), false);
+  assert.equal(shouldFetchAsBlob(undefined), false);
 });
