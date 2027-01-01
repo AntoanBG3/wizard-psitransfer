@@ -37,7 +37,7 @@
               :title="$root.lang.tarGzDownload"
             )
               span tar.gz
-          .download-toolbar-select
+          .download-toolbar-select(v-if="selectableFiles.length > 1")
             button.btn.btn-sm.btn-default(
               type="button"
               @click="toggleSelectAll()"
@@ -50,21 +50,22 @@
             .file-card(
               v-for='file in files',
               :key='file.key || file.url',
-              :class="{ 'is-selected': file.selected, 'is-downloaded': file.downloaded, 'is-previewable': !!file.previewType }"
+              :class="{ 'is-selected': file.selected, 'is-downloaded': file.downloaded, 'is-unavailable': !isSelectable(file), 'is-previewable': !!file.previewType }"
             )
               .file-thumb
                 button.file-thumb-hit(
                   type="button"
+                  :disabled="!isSelectable(file)"
                   :aria-label="cardLabel(file)"
                   @click="onCardClick(file)"
                 )
                   img.file-thumb-img(
-                    v-if="file.thumbUrl && !file.thumbFailed"
-                    :src="file.thumbUrl"
+                    v-if="file.thumbSrc && !file.thumbFailed"
+                    :src="file.thumbSrc"
                     :alt="file.metadata.name"
                     loading="lazy"
                     decoding="async"
-                    @error="file.thumbFailed = true"
+                    @error="onThumbError(file)"
                   )
                   file-icon.file-thumb-icon(v-else, :file="file")
                   span.file-video-badge(
@@ -73,7 +74,7 @@
                   )
                     icon(name="play")
                 button.file-select-btn(
-                  v-if="files.length > 1"
+                  v-if="files.length > 1 && isSelectable(file)"
                   type="button"
                   :class="{ checked: file.selected }"
                   :aria-pressed="file.selected ? 'true' : 'false'"
@@ -90,14 +91,15 @@
                   icon(name="check")
 
               .file-meta
-                .file-info(@click="onCardClick(file)")
+                .file-info(@click="isSelectable(file) && onCardClick(file)")
                   .file-name(:title="file.metadata.name") {{ file.metadata.name }}
                   .file-sub
-                    span.file-size(v-if="isFinite(file.size)") {{ humanFileSize(file.size) }}
+                    span.file-status(v-if="file.isPartial") {{ $root.lang.uploadInProgress || 'Uploading…' }}
+                    span.file-size(v-else-if="isFinite(file.size)") {{ humanFileSize(file.size) }}
                     span.file-comment(v-if="file.metadata.comment", :title="file.metadata.comment")  &middot; {{ file.metadata.comment }}
                 button.btn.btn-sm.btn-default.file-dl-btn(
                   type="button"
-                  :disabled="file.downloading"
+                  :disabled="file.downloading || !isSelectable(file)"
                   :title="file.downloaded ? $root.lang.downloaded : $root.lang.download"
                   :aria-label="downloadLabel(file)"
                   @click.stop="download(file)"
@@ -136,14 +138,16 @@
           )
             icon(name="times")
 
-    iframe.hidden-download-frame(name="psitransfer-dl-frame", aria-hidden="true", tabindex="-1")
+    iframe.hidden-download-frame(ref="downloadFrame", name="psitransfer-dl-frame", aria-hidden="true", tabindex="-1")
 
     preview-modal(
       :preview="preview"
       :files="previewFiles"
-      :selectable="files.length > 1"
+      :selectable="selectableFiles.length > 1"
       :can-share-files="canShareFiles"
       :sharing="sharing"
+      :pending-share-key="pendingShareKey"
+      :error="error"
       @close="preview=false"
       @download="download"
       @toggle-select="toggleSelect"
@@ -177,18 +181,8 @@
   import 'vue-awesome/icons/times';
 
   const MAX_SHARE_FILES = 25;
-
-  function triggerBlobDownload(blob, filename) {
-    const blobUrl = URL.createObjectURL(blob);
-    const aEl = document.createElement('a');
-    aEl.href = blobUrl;
-    aEl.download = filename;
-    aEl.style.display = 'none';
-    document.body.appendChild(aEl);
-    aEl.click();
-    document.body.removeChild(aEl);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-  }
+  const BLOB_REVOKE_MS = 15000;
+  const THUMB_RETRY_MS = 1500;
 
   function triggerDirectDownload(url, filename) {
     const aEl = document.createElement('a');
@@ -200,17 +194,29 @@
     document.body.removeChild(aEl);
   }
 
-  async function mapConcurrent(items, limit, fn) {
+  async function mapConcurrent(items, limit, signal, fn) {
     const results = new Array(items.length);
     let next = 0;
     const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
       while (next < items.length) {
+        if (signal && signal.aborted) {
+          throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+        }
         const i = next++;
         results[i] = await fn(items[i], i);
       }
     });
     await Promise.all(workers);
     return results;
+  }
+
+  function encodePasswordHeaders(password) {
+    if (!password) return {};
+    if (/^[\x20-\x7e]*$/.test(password)) {
+      return { 'x-download-pass': password };
+    }
+    const bytes = new TextEncoder().encode(password);
+    return { 'x-download-pass-b64': btoa(String.fromCharCode(...bytes)) };
   }
 
   export default {
@@ -223,7 +229,6 @@
         baseURI: this.$root.baseURI,
         passwordWrong: false,
         needsPassword: false,
-        autoUnlocking: false,
         loading: true,
         password: '',
         content: '',
@@ -234,36 +239,42 @@
         bulkDownloading: false,
         sharing: false,
         canShareFiles: false,
+        inFlightBlobBytes: 0,
         pendingShareFiles: null,
         pendingShareKey: '',
+        pendingShareSnapshot: null,
       };
     },
 
     computed: {
+      selectableFiles: function() {
+        return this.files.filter(f => this.isSelectable(f));
+      },
       downloadsAvailable: function() {
         if (!this.archiveToken) return false;
-        return this.files.filter(f => !f.downloaded || f.metadata.retention !== 'one-time').length > 1;
+        if (this.files.some(f => f.isPartial)) return false;
+        return this.selectableFiles.length > 1;
       },
       previewFiles: function() {
-        return this.files.filter(f => !!f.previewType);
+        return this.files.filter(f => !!f.previewType && !f.isPartial && !f.consumed);
       },
       totalSize: function() {
         return this.files.reduce((sum, f) => sum + (this.isFinite(f.size) ? f.size : 0), 0);
       },
       selectedFiles: function() {
-        return this.files.filter(f => f.selected);
+        return this.files.filter(f => f.selected && this.isSelectable(f));
       },
       selectedCount: function() {
         return this.selectedFiles.length;
       },
       allSelected: function() {
-        return this.files.length > 0 && this.selectedCount === this.files.length;
+        return this.selectableFiles.length > 0 && this.selectedCount === this.selectableFiles.length;
       },
       selectedTotalSize: function() {
         return this.selectedFiles.reduce((sum, f) => sum + (this.isFinite(f.size) ? f.size : 0), 0);
       },
       selectionKey: function() {
-        return this.selectedFiles.map(f => f.key || f.url).join(',');
+        return 'multi:' + this.selectedFiles.map(f => f.key || f.url).join(',');
       },
       pendingShareReady: function() {
         return Boolean(this.pendingShareFiles && this.pendingShareKey === this.selectionKey);
@@ -272,8 +283,16 @@
         if (!this.canShareFiles) return false;
         if (this.selectedCount === 0 || this.selectedCount > MAX_SHARE_FILES) return false;
         if (this.selectedTotalSize > BLOB_DOWNLOAD_LIMIT) return false;
-        return this.selectedFiles.every(f => f.previewType === 'image' || f.previewType === 'video');
+        return this.selectedFiles.every(f =>
+          !this.isOneTime(f) && (f.previewType === 'image' || f.previewType === 'video')
+        );
       },
+    },
+
+    created() {
+      this._blobUrls = new Set();
+      this._timers = new Set();
+      this._shareAbort = null;
     },
 
     mounted() {
@@ -289,29 +308,50 @@
       }
     },
 
+    beforeDestroy() {
+      if (this._shareAbort) this._shareAbort.abort();
+      this._timers.forEach(id => clearTimeout(id));
+      this._timers.clear();
+      this._blobUrls.forEach(url => URL.revokeObjectURL(url));
+      this._blobUrls.clear();
+    },
+
     methods: {
-      passStorageKey() {
-        return 'psitransfer:pass:' + this.sid;
+      isOneTime(file) {
+        return Boolean(file && file.metadata && file.metadata.retention === 'one-time');
       },
 
-      loadSavedPassword() {
-        try {
-          return sessionStorage.getItem(this.passStorageKey()) || '';
-        } catch {
-          return '';
-        }
+      isSelectable(file) {
+        return Boolean(file && !file.isPartial && !(this.isOneTime(file) && file.consumed));
       },
 
-      savePassword(pw) {
-        try {
-          if (pw) sessionStorage.setItem(this.passStorageKey(), pw);
-        } catch {}
+      scheduleTimer(fn, ms) {
+        const id = setTimeout(() => {
+          this._timers.delete(id);
+          fn();
+        }, ms);
+        this._timers.add(id);
+        return id;
       },
 
-      clearSavedPassword() {
-        try {
-          sessionStorage.removeItem(this.passStorageKey());
-        } catch {}
+      triggerBlobDownload(blob, filename) {
+        const blobUrl = URL.createObjectURL(blob);
+        this._blobUrls.add(blobUrl);
+        const aEl = document.createElement('a');
+        aEl.href = blobUrl;
+        aEl.download = filename;
+        aEl.style.display = 'none';
+        document.body.appendChild(aEl);
+        aEl.click();
+        document.body.removeChild(aEl);
+        this.scheduleTimer(() => {
+          URL.revokeObjectURL(blobUrl);
+          this._blobUrls.delete(blobUrl);
+        }, BLOB_REVOKE_MS);
+      },
+
+      canBufferBytes(bytes) {
+        return shouldFetchAsBlob(bytes) && (this.inFlightBlobBytes + bytes <= BLOB_DOWNLOAD_LIMIT);
       },
 
       archiveUrl(format) {
@@ -320,6 +360,7 @@
 
       cardLabel(file) {
         const name = file.metadata.name || '';
+        if (file.isPartial) return `${name} (${this.$root.lang.uploadInProgress || 'Uploading'})`;
         if (this.selectedCount > 0) return `${this.$root.lang.select || 'Select'} ${name}`;
         if (file.previewType) return `${this.$root.lang.preview || 'Preview'} ${name}`;
         return `${this.$root.lang.download || 'Download'} ${name}`;
@@ -333,7 +374,32 @@
         return `${this.$root.lang.download || 'Download'} ${file.metadata.name || ''}`;
       },
 
+      onThumbError(file) {
+        if (file.thumbRetries < 1 && file.thumbUrl) {
+          file.thumbRetries += 1;
+          file.thumbSrc = '';
+          this.scheduleTimer(() => {
+            if (!file.thumbFailed) {
+              file.thumbSrc = `${file.thumbUrl}?r=${file.thumbRetries}`;
+            }
+          }, THUMB_RETRY_MS);
+          return;
+        }
+        file.thumbFailed = true;
+      },
+
+      clearPendingShare(abortActive = false) {
+        if (abortActive && this._shareAbort) {
+          this._shareAbort.abort();
+          this._shareAbort = null;
+        }
+        this.pendingShareFiles = null;
+        this.pendingShareKey = '';
+        this.pendingShareSnapshot = null;
+      },
+
       onCardClick(file) {
+        if (!this.isSelectable(file)) return;
         if (this.selectedCount > 0) {
           this.toggleSelect(file);
           return;
@@ -346,112 +412,153 @@
       },
 
       toggleSelect(file) {
+        if (!this.isSelectable(file)) return;
         file.selected = !file.selected;
-        this.pendingShareFiles = null;
-        this.pendingShareKey = '';
+        this.clearPendingShare(true);
       },
 
       toggleSelectAll() {
         const next = !this.allSelected;
-        this.files.forEach(f => { f.selected = next; });
-        this.pendingShareFiles = null;
-        this.pendingShareKey = '';
+        this.files.forEach(f => {
+          f.selected = next && this.isSelectable(f);
+        });
+        this.clearPendingShare(true);
       },
 
       clearSelection() {
         this.files.forEach(f => { f.selected = false; });
-        this.pendingShareFiles = null;
-        this.pendingShareKey = '';
+        this.clearPendingShare(true);
+      },
+
+      async refreshBucketMetadata() {
+        try {
+          const res = await fetch(this.sid + '.json', {
+            headers: encodePasswordHeaders(this.password),
+          });
+          if (res.status === 404) {
+            this.archiveToken = '';
+            this.files.forEach(f => {
+              if (this.isOneTime(f)) {
+                f.consumed = true;
+                f.downloaded = true;
+                f.selected = false;
+              }
+            });
+            return false;
+          }
+          if (!res.ok) return false;
+          const data = await res.json();
+          this.reconcileBucket(data);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      reconcileBucket(data) {
+        this.config = data.config || this.config;
+        this.archiveToken = data.archiveToken || '';
+        const byKey = new Map((data.items || []).map(item => [item.key, item]));
+        this.files.forEach(existing => {
+          const updated = byKey.get(existing.key);
+          if (!updated) {
+            if (this.isOneTime(existing)) {
+              existing.consumed = true;
+              existing.downloaded = true;
+              existing.selected = false;
+            }
+            return;
+          }
+          existing.size = updated.size;
+          existing.isPartial = Boolean(updated.isPartial);
+          existing.url = updated.url;
+          existing.metadata = updated.metadata;
+          if (!existing.isPartial && !existing.previewType) {
+            existing.previewType = getPreviewType(existing, this.config.maxPreviewSize, this.config.maxTextPreviewSize);
+            if (!existing.thumbUrl && hasThumbnail(existing, this.config.maxPreviewSize)) {
+              existing.thumbUrl = existing.url + '/thumb.jpg';
+              existing.thumbSrc = existing.thumbUrl;
+              existing.thumbFailed = false;
+            }
+          }
+        });
       },
 
       async download(file) {
-        if (file.downloading) return;
-        if (file.downloaded && file.metadata.retention === 'one-time') {
+        if (!file || file.downloading || file.isPartial) return;
+        if (this.isOneTime(file) && file.consumed) {
           alert(this.$root.lang.oneTimeDownloadExpired);
           return;
         }
         this.error = '';
 
-        // Fetch normal-sized files into a Blob URL so mobile browsers never
-        // initiate a top-level navigation or refresh the page on download.
-        if (shouldFetchAsBlob(file.size)) {
-          file.downloading = true;
-          try {
-            const res = await fetch(file.url);
-            if (!res.ok) {
-              if (res.status === 404 && file.metadata.retention === 'one-time') {
-                file.downloaded = true;
-                alert(this.$root.lang.oneTimeDownloadExpired);
-                return;
-              }
-              throw new Error(`${res.status} ${res.statusText}`);
-            }
-            const blob = await res.blob();
-            triggerBlobDownload(blob, file.metadata.name);
-            file.downloaded = true;
-          } catch {
-            this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
-          } finally {
-            file.downloading = false;
+        // One-time files use native attachment download so a blocked synthetic
+        // Blob click never loses an already-consumed file on the server.
+        if (this.isOneTime(file) || !this.canBufferBytes(file.size)) {
+          triggerDirectDownload(file.url, file.metadata.name);
+          if (this.isOneTime(file)) {
+            this.scheduleTimer(() => this.refreshBucketMetadata(), 1500);
           }
           return;
         }
 
-        triggerDirectDownload(file.url, file.metadata.name);
-        file.downloaded = true;
+        const size = file.size;
+        file.downloading = true;
+        this.inFlightBlobBytes += size;
+        try {
+          const res = await fetch(file.url);
+          if (!res.ok) {
+            if (res.status === 404 && this.isOneTime(file)) {
+              file.consumed = true;
+              file.downloaded = true;
+              file.selected = false;
+              alert(this.$root.lang.oneTimeDownloadExpired);
+              await this.refreshBucketMetadata();
+              return;
+            }
+            throw new Error(`${res.status} ${res.statusText}`);
+          }
+          const blob = await res.blob();
+          this.triggerBlobDownload(blob, file.metadata.name);
+          file.downloaded = true;
+        } catch {
+          this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
+        } finally {
+          this.inFlightBlobBytes = Math.max(0, this.inFlightBlobBytes - size);
+          file.downloading = false;
+        }
       },
 
-      async downloadAll(format) {
+      downloadAll(format) {
         if (!this.archiveToken) {
           console.error('Archive token not found.');
           return;
         }
+        this.error = '';
         triggerDirectDownload(this.archiveUrl(format), `${this.sid}.${format}`);
-        this.files.forEach(f => { f.downloaded = true; });
+        if (this.files.some(f => this.isOneTime(f))) {
+          this.scheduleTimer(() => this.refreshBucketMetadata(), 2000);
+        }
       },
 
-      async downloadSelected(format) {
-        const picked = this.selectedFiles;
-        if (!picked.length || this.bulkDownloading) return;
-        if (picked.length === 1) {
-          await this.download(picked[0]);
-          return;
+      submitArchiveForm(url, keys, hasOneTime) {
+        const frame = this.$refs.downloadFrame;
+        if (frame) {
+          const onLoad = () => {
+            frame.removeEventListener('load', onLoad);
+            try {
+              const text = (frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.innerText || '').trim();
+              if (text) {
+                this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
+                this.refreshBucketMetadata();
+              }
+            } catch {
+              // Ignore cross-origin or browser-managed attachment frame state.
+            }
+          };
+          frame.addEventListener('load', onLoad);
+          this.scheduleTimer(() => frame.removeEventListener('load', onLoad), 30000);
         }
-        if (!this.archiveToken) {
-          for (const file of picked) {
-            await this.download(file);
-          }
-          return;
-        }
-
-        this.error = '';
-        const url = this.archiveUrl(format);
-        const keys = picked.map(f => f.key);
-        const filename = picked.length < this.files.length
-          ? `${this.sid}-selected.${format}`
-          : `${this.sid}.${format}`;
-
-        if (shouldFetchAsBlob(this.selectedTotalSize)) {
-          this.bulkDownloading = true;
-          try {
-            const res = await fetch(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ keys }),
-            });
-            if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
-            const blob = await res.blob();
-            triggerBlobDownload(blob, filename);
-            picked.forEach(f => { f.downloaded = true; });
-          } catch {
-            this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
-          } finally {
-            this.bulkDownloading = false;
-          }
-          return;
-        }
-
-        // Large selections stream via a hidden form POST targeting the hidden iframe.
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = url;
@@ -465,60 +572,149 @@
         document.body.appendChild(form);
         form.submit();
         document.body.removeChild(form);
-        picked.forEach(f => { f.downloaded = true; });
+        if (hasOneTime) {
+          this.scheduleTimer(() => this.refreshBucketMetadata(), 2000);
+        }
+      },
+
+      async downloadSelected(format, snapshot = null) {
+        const picked = (snapshot ? snapshot.slice() : this.selectedFiles.slice())
+          .filter(f => this.isSelectable(f));
+        if (!picked.length || this.bulkDownloading) return;
+        if (picked.length === 1) {
+          await this.download(picked[0]);
+          return;
+        }
+        if (!this.archiveToken) {
+          this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
+          return;
+        }
+
+        this.error = '';
+        const hasOneTime = picked.some(f => this.isOneTime(f));
+        const totalBytes = picked.reduce((sum, f) => sum + (this.isFinite(f.size) ? f.size : 0), 0);
+        const keys = picked.map(f => f.key);
+        const filename = picked.length < this.files.length
+          ? `${this.sid}-selected.${format}`
+          : `${this.sid}.${format}`;
+
+        // Stream via hidden iframe POST for large selections or one-time files
+        // so phone RAM stays bounded and native download handling owns one-time responses.
+        if (hasOneTime || !this.canBufferBytes(totalBytes)) {
+          this.submitArchiveForm(this.archiveUrl(format), keys, hasOneTime);
+          return;
+        }
+
+        this.bulkDownloading = true;
+        this.inFlightBlobBytes += totalBytes;
+        try {
+          const postArchive = () => fetch(this.archiveUrl(format), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keys }),
+          });
+          let res = await postArchive();
+          // Stale archive token after an earlier one-time download: refresh in place and retry once.
+          if (res.status === 404 && await this.refreshBucketMetadata() && this.archiveToken) {
+            const stillValid = picked.filter(f => this.isSelectable(f));
+            if (stillValid.length > 0) {
+              res = await fetch(this.archiveUrl(format), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keys: stillValid.map(f => f.key) }),
+              });
+            }
+          }
+          if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+          const blob = await res.blob();
+          this.triggerBlobDownload(blob, filename);
+          picked.forEach(f => { f.downloaded = true; });
+        } catch {
+          this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
+        } finally {
+          this.inFlightBlobBytes = Math.max(0, this.inFlightBlobBytes - totalBytes);
+          this.bulkDownloading = false;
+        }
       },
 
       async shareSingle(file) {
-        if (!file || this.sharing) return;
-        await this.shareFileList([file], null);
+        if (!file || this.sharing || !this.isSelectable(file) || this.isOneTime(file)) return;
+        const singleKey = 'single:' + (file.key || file.url);
+        if (this.pendingShareFiles && this.pendingShareKey === singleKey) {
+          await this.invokePendingShare();
+          return;
+        }
+        await this.shareFileList([file], singleKey);
       },
 
       async shareSelected() {
         if (this.sharing) return;
         if (this.pendingShareReady) {
-          const filesToShare = this.pendingShareFiles;
-          const picked = this.selectedFiles.slice();
-          this.pendingShareFiles = null;
-          this.pendingShareKey = '';
-          try {
-            await navigator.share({ files: filesToShare });
-            picked.forEach(f => { f.downloaded = true; });
-          } catch (err) {
-            if (err && err.name !== 'AbortError') {
-              await this.downloadSelected('zip');
-            }
-          }
+          await this.invokePendingShare();
           return;
         }
         await this.shareFileList(this.selectedFiles.slice(), this.selectionKey);
       },
 
-      async shareFileList(list, keyForRetry) {
-        if (!list.length || !this.canShareFiles) return;
-        this.error = '';
-        this.sharing = true;
+      async invokePendingShare() {
+        const filesToShare = this.pendingShareFiles;
+        const snapshot = this.pendingShareSnapshot ? this.pendingShareSnapshot.slice() : [];
+        this.clearPendingShare(false);
+        if (!filesToShare || !filesToShare.length) return;
         try {
-          const fileObjects = await mapConcurrent(list, 4, async file => {
-            const res = await fetch(file.url);
+          await navigator.share({ files: filesToShare });
+          snapshot.forEach(f => { f.downloaded = true; });
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          if (snapshot.length === 1) {
+            this.triggerBlobDownload(filesToShare[0], snapshot[0].metadata.name);
+            snapshot[0].downloaded = true;
+          } else if (snapshot.length > 1) {
+            await this.downloadSelected('zip', snapshot);
+          }
+        }
+      },
+
+      async shareFileList(list, keyForRetry) {
+        const snapshot = list.filter(f => this.isSelectable(f) && !this.isOneTime(f));
+        if (!snapshot.length || !this.canShareFiles) return;
+
+        const totalBytes = snapshot.reduce((sum, f) => sum + (this.isFinite(f.size) ? f.size : 0), 0);
+        if (!this.canBufferBytes(totalBytes)) {
+          await this.downloadSelected('zip', snapshot);
+          return;
+        }
+
+        this.error = '';
+        this.clearPendingShare(true);
+        const controller = new AbortController();
+        this._shareAbort = controller;
+        this.sharing = true;
+        this.inFlightBlobBytes += totalBytes;
+        try {
+          const fileObjects = await mapConcurrent(snapshot, 4, controller.signal, async file => {
+            const res = await fetch(file.url, { signal: controller.signal });
             if (!res.ok) throw new Error(`${res.status}`);
             const blob = await res.blob();
             const type = blob.type || file.metadata.type || 'application/octet-stream';
             return new File([blob], file.metadata.name, { type });
           });
 
+          if (controller.signal.aborted) return;
+
           if (!navigator.canShare({ files: fileObjects })) {
-            if (list.length === 1) {
-              triggerBlobDownload(fileObjects[0], list[0].metadata.name);
-              list[0].downloaded = true;
+            if (snapshot.length === 1) {
+              this.triggerBlobDownload(fileObjects[0], snapshot[0].metadata.name);
+              snapshot[0].downloaded = true;
             } else {
-              await this.downloadSelected('zip');
+              await this.downloadSelected('zip', snapshot);
             }
             return;
           }
 
           try {
             await navigator.share({ files: fileObjects });
-            list.forEach(f => { f.downloaded = true; });
+            snapshot.forEach(f => { f.downloaded = true; });
           } catch (err) {
             if (err && err.name === 'AbortError') return;
             // Safari expires user activation if fetching took several seconds;
@@ -526,18 +722,22 @@
             if (err && err.name === 'NotAllowedError' && keyForRetry) {
               this.pendingShareFiles = fileObjects;
               this.pendingShareKey = keyForRetry;
+              this.pendingShareSnapshot = snapshot;
               return;
             }
-            if (list.length === 1) {
-              triggerBlobDownload(fileObjects[0], list[0].metadata.name);
-              list[0].downloaded = true;
+            if (snapshot.length === 1) {
+              this.triggerBlobDownload(fileObjects[0], snapshot[0].metadata.name);
+              snapshot[0].downloaded = true;
             } else {
-              await this.downloadSelected('zip');
+              await this.downloadSelected('zip', snapshot);
             }
           }
-        } catch {
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
           this.error = this.$root.lang.downloadFailed || 'Download failed. Please try again.';
         } finally {
+          if (this._shareAbort === controller) this._shareAbort = null;
+          this.inFlightBlobBytes = Math.max(0, this.inFlightBlobBytes - totalBytes);
           this.sharing = false;
         }
       },
@@ -567,61 +767,55 @@
         this.config = data.config;
         this.archiveToken = data.archiveToken || '';
         this.files = data.items.map(f => {
+          const isPartial = Boolean(f.isPartial);
+          const thumbUrl = !isPartial && hasThumbnail(f, this.config.maxPreviewSize)
+            ? f.url + '/thumb.jpg'
+            : null;
           return Object.assign(f, {
+            isPartial,
+            consumed: false,
             downloaded: false,
             downloading: false,
             selected: false,
-            previewType: getPreviewType(f, this.config.maxPreviewSize, this.config.maxTextPreviewSize),
-            thumbUrl: hasThumbnail(f, this.config.maxPreviewSize) ? f.url + '/thumb.jpg' : null,
+            previewType: isPartial
+              ? false
+              : getPreviewType(f, this.config.maxPreviewSize, this.config.maxTextPreviewSize),
+            thumbUrl,
+            thumbSrc: thumbUrl,
+            thumbRetries: 0,
             thumbFailed: false,
           });
         });
         this.loading = false;
         this.needsPassword = false;
-        this.autoUnlocking = false;
       },
 
       fetchBucket() {
         const xhr = new XMLHttpRequest();
         xhr.open('GET', this.sid + '.json');
-        if(this.password) {
-          // headers only carry Latin-1, so send anything beyond ASCII base64-encoded
-          if (/^[\x20-\x7e]*$/.test(this.password)) {
-            xhr.setRequestHeader('x-download-pass', this.password);
-          } else {
-            const bytes = new TextEncoder().encode(this.password);
-            xhr.setRequestHeader('x-download-pass-b64', btoa(String.fromCharCode(...bytes)));
-          }
-        }
+        const passHeaders = encodePasswordHeaders(this.password);
+        Object.keys(passHeaders).forEach(k => xhr.setRequestHeader(k, passHeaders[k]));
         xhr.onload = () => {
           if (xhr.status === 200) {
             try {
-              if (this.password) this.savePassword(this.password);
               this.showBucket(JSON.parse(xhr.responseText));
             }
             catch (e) {
               this.error = e.toString();
             }
           } else if (xhr.status === 401) {
-            this.clearSavedPassword();
-            if (this.autoUnlocking) {
-              this.autoUnlocking = false;
-              this.password = '';
-              this.needsPassword = true;
-            } else if (this.needsPassword) {
+            if (this.needsPassword) {
               this.passwordWrong = true;
             } else {
               this.needsPassword = true;
             }
             this.loading = false;
           } else {
-            this.autoUnlocking = false;
             this.error = `${ xhr.status } ${ xhr.statusText }: ${ xhr.responseText }`;
             this.loading = false;
           }
         };
         xhr.onerror = () => {
-          this.autoUnlocking = false;
           this.error = 'Network error: failed to load files.';
           this.loading = false;
         };
@@ -636,15 +830,8 @@
       if (preload.bucket) {
         this.showBucket(preload.bucket);
       } else if (preload.needsPassword) {
-        const saved = this.loadSavedPassword();
-        if (saved) {
-          this.password = saved;
-          this.autoUnlocking = true;
-          this.fetchBucket();
-        } else {
-          this.needsPassword = true;
-          this.loading = false;
-        }
+        this.needsPassword = true;
+        this.loading = false;
       } else {
         this.fetchBucket();
       }

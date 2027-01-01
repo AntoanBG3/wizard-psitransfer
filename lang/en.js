@@ -15,6 +15,7 @@ module.exports = {
   clearSelection: "Clear",
   shareOrSave: "Save / Share",
   tapToSave: "Tap to save",
+  uploadInProgress: "Uploading…",
   loadingPreview: "Loading preview…",
   previewBusy: "Preview temporarily unavailable. Try again in a minute or download the original.",
   aviPreview: "Preview of the first minute",

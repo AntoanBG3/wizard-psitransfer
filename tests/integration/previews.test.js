@@ -169,7 +169,7 @@ test('thumbnails resize photos and videos, apply EXIF rotation, cache and clean 
   const res1 = await fetch(photo.fileUrl + '/thumb.jpg');
   assert.equal(res1.status, 200);
   assert.equal(res1.headers.get('content-type'), 'image/jpeg');
-  assert.match(res1.headers.get('cache-control'), /private.*max-age=86400/);
+  assert.match(res1.headers.get('cache-control'), /private.*max-age=300/);
   const thumbBytes = Buffer.from(await res1.arrayBuffer());
   assert.equal(thumbBytes[0], 0xff);
   assert.equal(thumbBytes[1], 0xd8);
@@ -192,11 +192,15 @@ test('thumbnails resize photos and videos, apply EXIF rotation, cache and clean 
   await store.del(`${photo.sid}++${photo.key}`);
   assert.equal(fs.existsSync(thumbPath), false);
 
-  // Corrupt image returns 422 with no-store
+  // Corrupt image returns 422 with no-store, and repeat requests hit the failure cache
   const bad = await upload('broken.jpg', 'not-a-jpeg');
   const badRes = await fetch(bad.fileUrl + '/thumb.jpg');
   assert.equal(badRes.status, 422);
   assert.match(badRes.headers.get('cache-control'), /no-store/);
+  const t0 = Date.now();
+  const badRes2 = await fetch(bad.fileUrl + '/thumb.jpg');
+  assert.equal(badRes2.status, 422);
+  assert.ok(Date.now() - t0 < 50, 'expected cached 422 failure response');
 });
 
 test('POST selected-files archive downloads only requested keys and enforces tokens', async () => {
@@ -254,4 +258,79 @@ test('POST selected-files archive downloads only requested keys and enforces tok
     body: JSON.stringify({ keys: ['00000000-0000-4000-8000-000000000000'] }),
   });
   assert.equal(unknownKeys.status, 400);
+});
+
+test('selected archives reject incomplete uploads and refresh cleanly across one-time subsets', async () => {
+  // Create a completed one-time file and an unfinished Tus upload in the same bucket
+  const done1 = await upload('keep1.txt', 'one', { 'X-Retention': 'one-time', 'X-Lock': 'false' });
+  const done2 = await upload('keep2.txt', 'two', { 'X-Sid': done1.sid, 'X-Retention': 'one-time', 'X-Lock': 'false' });
+  const done3 = await upload('keep3.txt', 'three', { 'X-Sid': done1.sid, 'X-Retention': 'one-time', 'X-Lock': 'false' });
+
+  const b64 = s => Buffer.from(String(s)).toString('base64');
+  const metaHeader = `name ${b64('unfinished.txt')},sid ${b64(done1.sid)},retention ${b64('one-time')}`;
+  const createPartial = await fetch(`${base}files/`, {
+    method: 'POST',
+    headers: {
+      'Tus-Resumable': '1.0.0',
+      'Upload-Length': '100',
+      'Upload-Metadata': metaHeader,
+    },
+  });
+  assert.equal(createPartial.status, 201);
+  const partialLoc = createPartial.headers.get('location');
+  const partialKey = partialLoc.split('++').pop();
+
+  const meta1 = await (await fetch(`${base}${done1.sid}.json`)).json();
+  const archiveUrl1 = `${base}files/${done1.sid}++${meta1.archiveToken}.zip`;
+
+  // Attempting to include the unfinished upload is rejected with 409 and consumes nothing
+  const partialRes = await fetch(archiveUrl1, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [done1.key, partialKey] }),
+  });
+  assert.equal(partialRes.status, 409);
+
+  // Full archive is also rejected while a file is incomplete
+  const fullWhilePartial = await fetch(archiveUrl1);
+  assert.equal(fullWhilePartial.status, 409);
+
+  // Selecting only completed one-time files succeeds and consumes just those files
+  const subset1 = await fetch(archiveUrl1, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [done1.key, done2.key] }),
+  });
+  assert.equal(subset1.status, 200);
+  const zip1 = Buffer.from(await subset1.arrayBuffer()).toString('latin1');
+  assert.ok(zip1.includes('keep1.txt'));
+  assert.ok(zip1.includes('keep2.txt'));
+  assert.ok(!zip1.includes('keep3.txt'));
+
+  // Wait for the server's async post-finish removal of the consumed one-time files
+  let meta2;
+  for (let i = 0; i < 20; i++) {
+    meta2 = await (await fetch(`${base}${done1.sid}.json`)).json();
+    if (meta2.archiveToken !== meta1.archiveToken) break;
+    await new Promise(r => setTimeout(r, 15));
+  }
+  assert.notEqual(meta2.archiveToken, meta1.archiveToken);
+
+  // Old archive token is now stale (404), refreshed token downloads the remaining completed file
+  const stale = await fetch(archiveUrl1, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [done3.key] }),
+  });
+  assert.equal(stale.status, 404);
+
+  const archiveUrl2 = `${base}files/${done1.sid}++${meta2.archiveToken}.zip`;
+  const subset2 = await fetch(archiveUrl2, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [done3.key] }),
+  });
+  assert.equal(subset2.status, 200);
+  const zip2 = Buffer.from(await subset2.arrayBuffer()).toString('latin1');
+  assert.ok(zip2.includes('keep3.txt'));
 });

@@ -566,6 +566,7 @@ select.form-control.input-sm {
 }
 .preview-modal .header .btn-group { margin-left: auto; }
 .preview-modal .btn-preview-download { font-weight: bold; }
+.preview-modal .preview-error { margin-bottom: 0.45rem; }
 
 /* ---------- file icons ---------- */
 
@@ -695,6 +696,9 @@ td.file-icon { width: 4rem; text-align: center; color: var(--sel); }
   outline: 2px solid var(--sel);
   outline-offset: -2px;
 }
+.file-card.is-unavailable { opacity: 0.65; }
+.file-card.is-unavailable .file-thumb-hit,
+.file-card.is-unavailable .file-info { cursor: default; }
 .file-thumb {
   position: relative;
   aspect-ratio: 1 / 1;
