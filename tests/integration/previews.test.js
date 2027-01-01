@@ -197,10 +197,11 @@ test('thumbnails resize photos and videos, apply EXIF rotation, cache and clean 
   const badRes = await fetch(bad.fileUrl + '/thumb.jpg');
   assert.equal(badRes.status, 422);
   assert.match(badRes.headers.get('cache-control'), /no-store/);
-  const t0 = Date.now();
+  const cacheReads = t.mock.method(fs.promises, 'readFile');
   const badRes2 = await fetch(bad.fileUrl + '/thumb.jpg');
   assert.equal(badRes2.status, 422);
-  assert.ok(Date.now() - t0 < 50, 'expected cached 422 failure response');
+  // Cached failure short-circuits before checking .thumb.jpg on disk or invoking ffmpeg
+  assert.equal(cacheReads.mock.callCount(), 1, 'only store.info metadata read should run');
 });
 
 test('POST selected-files archive downloads only requested keys and enforces tokens', async () => {
@@ -294,6 +295,14 @@ test('selected archives reject incomplete uploads and refresh cleanly across one
   // Full archive is also rejected while a file is incomplete
   const fullWhilePartial = await fetch(archiveUrl1);
   assert.equal(fullWhilePartial.status, 409);
+
+  // Selecting a mix of a valid one-time file and a missing key returns 404 without consuming the valid file
+  const mixedMissing = await fetch(archiveUrl1, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keys: [done1.key, '00000000-0000-4000-8000-000000000000'] }),
+  });
+  assert.equal(mixedMissing.status, 404);
 
   // Selecting only completed one-time files succeeds and consumes just those files
   const subset1 = await fetch(archiveUrl1, {
