@@ -13,6 +13,7 @@ process.env.PSITRANSFER_DAILY_TOTALS = 'false';
 process.env.PSITRANSFER_BASE_URL = '/share/';
 process.env.PSITRANSFER_TRUST_PROXY = 'loopback';
 const app = require('../../lib/endpoints');
+const Store = require('../../lib/store');
 const config = require('../../config');
 
 let server, base;
@@ -82,6 +83,30 @@ test('AVI previews require a valid file key and enforce the configured limit', a
   t.after(() => { config.maxPreviewSize = oldLimit; });
   config.maxPreviewSize = 2;
   assert.equal((await fetch(url)).status, 404);
+});
+
+test('AVI preview requests share a per-client limit across files before storage access', async t => {
+  const first = await upload('one.avi', 'first');
+  const second = await upload('two.avi', 'second');
+  const headers = { 'X-Forwarded-For': '192.0.2.1' };
+  for (let i = 0; i < 20; i++) {
+    const res = await fetch(first.fileUrl + '/preview.mp4', { method: 'HEAD', headers });
+    assert.equal(res.status, 200);
+  }
+
+  const lookup = t.mock.method(Store.prototype, 'info');
+  const blocked = await fetch(second.fileUrl + '/preview.mp4', { headers });
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  assert.match(blocked.headers.get('cache-control'), /no-store/);
+  assert.equal(lookup.mock.callCount(), 0);
+
+  const other = await fetch(second.fileUrl + '/preview.mp4', {
+    method: 'HEAD', headers: { 'X-Forwarded-For': '192.0.2.2' },
+  });
+  assert.equal(other.status, 200);
+  assert.equal(lookup.mock.callCount(), 1);
+  assert.equal(await (await fetch(second.fileUrl, { headers })).text(), 'second');
 });
 
 test('a camera AVI plays as MP4 and the original stays intact', async t => {

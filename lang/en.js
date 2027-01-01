@@ -6,6 +6,7 @@ module.exports = {
   preview: "Preview",
   downloadOriginal: "Download original",
   loadingPreview: "Loading preview…",
+  previewBusy: "Preview temporarily unavailable. Try again in a minute or download the original.",
   aviPreview: "Preview of the first minute",
   comment: "Comment",
   settings: "Settings",

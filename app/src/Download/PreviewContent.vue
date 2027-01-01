@@ -1,6 +1,6 @@
 <template lang="pug">
   .preview-content
-    p.text-danger(v-if="failed", role="alert") {{ $root.lang.noPreviewAvailable }}
+    p.text-danger(v-if="failed", role="alert") {{ retry ? $root.lang.previewBusy : $root.lang.noPreviewAvailable }}
     p(v-else-if="loading", role="status") {{ $root.lang.loadingPreview }}
     img(
       v-else-if="file.previewType === 'image'"
@@ -28,7 +28,7 @@
   export default {
     props: ['file', 'lineWrap'],
     data() {
-      return { loading: false, failed: false, text: '', clip: null };
+      return { loading: false, failed: false, retry: false, text: '', clip: null };
     },
 
     async created() {
@@ -41,7 +41,11 @@
         // Fetch once so seeking in an AVI never triggers another conversion.
         const avi = previewType === 'avi';
         const response = await fetch(avi ? url + '/preview.mp4' : url, { signal });
-        if (!response.ok) throw new Error(response.statusText);
+        if (!response.ok) {
+          this.retry = response.headers.has('Retry-After');
+          this.failed = true;
+          return;
+        }
         if (avi) {
           const blob = await response.blob();
           if (!signal.aborted) this.clip = URL.createObjectURL(blob);
