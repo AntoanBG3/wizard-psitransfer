@@ -23,6 +23,27 @@ export PSITRANSFER_MAX_BUCKET_SIZE=10737418240
 node app.js
 ```
 
+### Common settings
+
+| Variable | Default | Description |
+|---|---|---|
+| `PSITRANSFER_PORT` | `3000` | HTTP listen port (`false` disables HTTP) |
+| `PSITRANSFER_UPLOAD_DIR` | `/data` (Docker) | Directory for uploaded files, bucket metadata, and `.invites.json` |
+| `PSITRANSFER_UPLOAD_PASS` | `false` | Password required to upload files (invites can grant scoped access) |
+| `PSITRANSFER_ADMIN_PASS` | `false` | Password enabling `/admin`, admin deletion, and `/invites` |
+| `PSITRANSFER_REQUIRE_BUCKET_PASSWORD` | `false` | Require a download password on every upload |
+| `PSITRANSFER_DEFAULT_RETENTION` | `604800` | Default retention key in seconds (`604800` = 1 week) |
+| `PSITRANSFER_RETENTIONS` | see `config.js` | JSON map of allowed retention keys to display labels |
+| `PSITRANSFER_MAX_AGE` | `6480000` | Hard upper age limit in seconds (cleans up un-downloaded one-time buckets) |
+| `PSITRANSFER_MAX_FILE_SIZE` | `null` | Maximum single file size in bytes |
+| `PSITRANSFER_MAX_BUCKET_SIZE` | `null` | Maximum total bucket size in bytes |
+| `PSITRANSFER_TRUST_PROXY` | `""` | Express `trust proxy` setting (`true`, hop count, or proxy IP/CIDR) |
+| `PSITRANSFER_BASE_URL` | `/` | Sub-path prefix when serving behind a reverse proxy |
+| `PSITRANSFER_UPLOAD_APP_PATH` | `/` | Custom upload page sub-path beneath `baseUrl` |
+| `PSITRANSFER_DISABLE_QR_CODE` | `false` | Hide the QR code share button |
+| `PSITRANSFER_DAILY_TOTALS` | `true` | Keep anonymous totals per day in `<uploadDir>/.daily-totals.json` (`false` disables) |
+| `PSITRANSFER_DAILY_TOTALS_DAYS` | `400` | Number of days of totals to keep |
+
 ### Parsing Rules
 
 - **Booleans** (`requireBucketPassword`, `disableQrCode`, `dailyTotals`): Accepts `true`/`1` and `false`/`0` (case-insensitive).
@@ -126,7 +147,7 @@ With `dailyTotals` on (the default), anonymous totals per UTC day are kept in `<
 node cli.js totals        # the last 7 days
 node cli.js totals 30     # the last 30 days
 node cli.js totals 30 --json
-docker exec psitransfer node cli.js totals
+docker compose exec transfer node cli.js totals  # quickstart stack
 ```
 
 Counts are written about ten seconds after a transfer, when the disk is woken for a visitor, and on shutdown. Failed sign-ins and rate limits alone do not wake a sleeping disk and can be up to a day late. Counts not yet written are lost if the process is killed.

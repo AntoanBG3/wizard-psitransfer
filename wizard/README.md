@@ -67,6 +67,27 @@ git cherry-pick -x <sha>
 
 `-x` notes the original commit in the message. Upstream's own workflows were removed here, so leave out any changes to them. Then open a pull request as usual.
 
+## Local development
+
+Use Node.js 24 or 26.15.1 or later and FFmpeg for media previews. From the repository root, build the Vue bundles and start a local server.
+
+```sh
+npm ci --prefix app
+npm run build --prefix app
+npm ci
+PSITRANSFER_IFACE=127.0.0.1 npm start
+```
+
+Open [localhost:3000](http://localhost:3000/). Run `npm test` for the backend and `npm test --prefix app` for the frontend. The [static demo](../demo/README.md) has a separate build.
+
+## Changes Offered to PsiTransfer
+
+Fixes and features that don't depend on the theme were also submitted to the original project, [psi-4ward/psitransfer](https://github.com/psi-4ward/psitransfer):
+
+- Performance: [#377](https://github.com/psi-4ward/psitransfer/pull/377), [#378](https://github.com/psi-4ward/psitransfer/pull/378), [#379](https://github.com/psi-4ward/psitransfer/pull/379), [#380](https://github.com/psi-4ward/psitransfer/pull/380)
+- Security and hardening: [#381](https://github.com/psi-4ward/psitransfer/pull/381), [#385](https://github.com/psi-4ward/psitransfer/pull/385), [#386](https://github.com/psi-4ward/psitransfer/pull/386), [#387](https://github.com/psi-4ward/psitransfer/pull/387), [#388](https://github.com/psi-4ward/psitransfer/pull/388)
+- Features and bug fixes: [#389](https://github.com/psi-4ward/psitransfer/pull/389), [#390](https://github.com/psi-4ward/psitransfer/pull/390), [#391](https://github.com/psi-4ward/psitransfer/pull/391), [#392](https://github.com/psi-4ward/psitransfer/pull/392)
+
 ## License
 
 PsiTransfer and the changes made here are licensed under BSD-2-Clause ([LICENSE](../LICENSE)). Vendored `98.css` is licensed under MIT ([public/assets/98/LICENSE](../public/assets/98/LICENSE)).

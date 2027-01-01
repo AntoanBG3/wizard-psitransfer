@@ -1,0 +1,21 @@
+services:
+  transfer:
+    build: .
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8092:3000"
+    volumes:
+      - transfers:/data
+    environment:
+      PSITRANSFER_UPLOAD_PASS: ${UPLOAD_PASS:-false}
+      PSITRANSFER_ADMIN_PASS: ${ADMIN_PASS:-false}
+
+volumes:
+  transfers:

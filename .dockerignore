@@ -11,3 +11,6 @@ scripts
 docs
 _releases
 public/app
+
+demo
+.env
