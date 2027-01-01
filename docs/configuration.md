@@ -34,6 +34,17 @@ node app.js
 PSITRANSFER_FILE_UPLOADED_WEBHOOK='"http://notify-service:8080/upload"'
 ```
 
+## File and link previews
+
+The eye button opens one file at a time. Swipe a photo or use the arrow keys to browse. One-time files have no preview because fetching the original would use up the download.
+
+- `PSITRANSFER_MAX_PREVIEW_SIZE` limits previews to 128 MiB (134217728 bytes) by default. An existing override still applies.
+- `PSITRANSFER_MAX_TEXT_PREVIEW_SIZE` also limits text to 2 MiB (2097152 bytes) by default because the browser displays the entire file as text.
+- The browser plays supported MP4, MOV, WebM and Ogg video directly. For AVI, the server converts up to the first minute to MP4 on demand. Docker includes FFmpeg. For a manual installation, put `ffmpeg` with libx264 and AAC support on the server's PATH.
+- Each client IP can request 20 AVI previews per minute across all transfers. The server runs at most two conversions at once and stops each after 30 seconds. Original downloads and photo previews remain available when a limit is reached.
+
+Chat apps get a static Transfer image. The tags omit filenames, file contents and link tokens. Anyone who receives the link, including the chat service, can still open the share page. Use a password for private files.
+
 ## Sub-Path Hosting
 
 To serve the app under a prefix (for example `/share/`) or move the upload page to a sub-path (for example `/share/upload/`), set `PSITRANSFER_BASE_URL` and optionally `PSITRANSFER_UPLOAD_APP_PATH`. When `uploadAppPath` does not already begin with `baseUrl`, PsiTransfer joins them automatically without duplicating the prefix.

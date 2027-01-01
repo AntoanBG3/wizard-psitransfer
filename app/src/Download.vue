@@ -79,7 +79,7 @@
                   small.file-size(v-if="isFinite(file.size)") ({{ humanFileSize(file.size) }})
                 p {{ file.metadata.comment }}
 
-    preview-modal(:preview="preview", :files="previewFiles", :max-size="config.maxPreviewSize", @close="preview=false")
+    preview-modal(:preview="preview", :files="previewFiles", @close="preview=false")
 
 </template>
 
@@ -187,7 +187,7 @@
         this.files = data.items.map(f => {
           return Object.assign(f, {
             downloaded: false,
-            previewType: getPreviewType(f, this.config.maxPreviewSize)
+            previewType: getPreviewType(f, this.config.maxPreviewSize, this.config.maxTextPreviewSize)
           });
         });
         this.loading = false;

@@ -8,6 +8,7 @@ COPY app/package.json app/package-lock.json ./
 RUN npm ci
 
 COPY app ./
+COPY lib/media.js /build/lib/
 RUN npm test && npm run build
 
 
@@ -16,7 +17,7 @@ FROM node:26.15.1-alpine
 ENV PSITRANSFER_UPLOAD_DIR=/data \
     NODE_ENV=production
 
-RUN apk add --no-cache tzdata
+RUN apk add --no-cache tzdata ffmpeg
 
 WORKDIR /app
 

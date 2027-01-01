@@ -516,7 +516,10 @@ select.form-control.input-sm {
   padding: 0.55rem;
   font-size: 0.8125rem;
 }
-.modal-body img {
+.preview-content { text-align: center; }
+.preview-content pre { text-align: left; }
+.modal-body img,
+.modal-body video {
   max-width: 100%;
   max-height: 75vh;
   width: auto;

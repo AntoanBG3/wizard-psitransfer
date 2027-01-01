@@ -47,8 +47,9 @@ const config = {
   "defaultRetention": "604800",
   // expire every file after maxAge (eg never downloaded one-time files)
   "maxAge": 3600 * 24 * 75, // 75 days
-  // maximum file-size for previews in byte
-  "maxPreviewSize": Math.pow(2, 20) * 2, // 2MB
+  // Preview limits in bytes. Text is read into the page in full.
+  "maxPreviewSize": 128 * 1024 * 1024,
+  "maxTextPreviewSize": 2 * 1024 * 1024,
   "mailTemplate": 'mailto:?subject=File Transfer&body=You can download the files here: %%URL%%',
   // see https://github.com/expressjs/morgan
   // ids and tokens in :url and the address in :remote-addr are replaced with short hashes, see lib/accessLog.js

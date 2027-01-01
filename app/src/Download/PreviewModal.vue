@@ -12,29 +12,25 @@
             icon(name="arrow-right")
           a.btn.btn-sm.btn-default(href="#", role="button", tabindex="0", title="toggle line wrap", @click.prevent="lineWrap = !lineWrap", @keydown.space.prevent="lineWrap = !lineWrap", :class="{active:lineWrap}", v-show="current.previewType === 'text'")
             icon(name="undo-alt", flip="vertical")
+          a.btn.btn-sm.btn-default(:href="current.url", :download="current.metadata.name", :title="$root.lang.downloadOriginal")
+            icon(name="download")
     div(slot="body")
-      div(v-if="current.previewType === 'image'", style="text-align:center")
-        img(:src="current.url")
-      div(v-if="current.previewType === 'text'")
-        pre(:style="{'white-space':lineWrap?'pre-wrap':'pre'}") {{ loadingText ? 'Loading...' : previewText }}
-      p(v-if="current.previewType === false", style="text-align:center")
-        strong.text-danger {{ $root.lang.noPreviewAvailable }}
+      preview-content(:key="current.url", :file="current", :line-wrap="lineWrap", @next="next", @prev="prev")
 </template>
 
 
 <script type="text/babel">
+  import PreviewContent from './PreviewContent.vue';
   import Modal from '../common/Modal.vue';
   import 'vue-awesome/icons/arrow-left';
   import 'vue-awesome/icons/arrow-right';
   import 'vue-awesome/icons/undo-alt';
 
   export default {
-    components: { Modal },
-    props: ['preview', 'files', 'maxSize'],
+    components: { Modal, PreviewContent },
+    props: ['preview', 'files'],
     data() {
       return {
-        previewText: '',
-        loadingText: false,
         lineWrap: false,
         current: false
       };
@@ -50,9 +46,8 @@
       preview: function(preview) {
         this.current = preview
       },
-      current: function(val, old) {
+      current: function(val) {
         if(val === false) this.$emit('close');
-        if(val.previewType === 'text' && val !== old) this.getPreviewText();
       },
     },
 
@@ -65,27 +60,7 @@
       prev() {
         if(this.currentIndex <= 0) return;
         this.current = this.files[this.currentIndex - 1];
-      },
-
-      getPreviewText() {
-        this.previewText = '';
-        this.loadingText = true;
-        const xhr = new XMLHttpRequest();
-        xhr.open('GET', this.current.url);
-        xhr.onload = () => {
-          this.loadingText = false;
-          if(xhr.status === 200) {
-            this.previewText = xhr.responseText
-          } else {
-            this.previewText = `${xhr.status} ${xhr.statusText}: ${xhr.responseText}`;
-          }
-        };
-        xhr.onerror = () => {
-          this.loadingText = false;
-          this.previewText = 'Network error: failed to load preview.';
-        };
-        xhr.send();
-      },
+      }
     }
   };
 </script>
