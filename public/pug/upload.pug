@@ -2,6 +2,8 @@ doctype html
 html(lang='en')
   head
     include partials/head
+    include partials/card
+    +card('Share files with Transfer', 'Send photos, videos and other files in one link. Choose when it expires and add a password if you like.')
     include partials/head_custom
   body.page-upload
     #dropHelper

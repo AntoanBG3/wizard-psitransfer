@@ -85,3 +85,22 @@ test('disambiguateFileNames resolves duplicate filenames from dropped folders in
     ['photo (2).jpg', 'photo (3).jpg']
   );
 });
+
+test('photo and video previews use the media limit and skip one-time files', () => {
+  const preview = (name, type, size = 3 << 20, retention = '3600') =>
+    getPreviewType({ size, metadata: { name, type, retention } }, 128 << 20, 2 << 20);
+  assert.equal(preview('large.JPG', 'image/jpeg'), 'image');
+  assert.equal(preview('large.JPG', 'application/octet-stream'), 'image');
+  assert.equal(preview('clip.AVI'), 'avi');
+  assert.equal(preview('clip', 'Video/X-Msvideo; codecs=MJPG'), 'avi');
+  assert.equal(preview('clip.mov', 'video/quicktime'), 'video');
+  assert.equal(preview('clip.mp4', 'application/octet-stream'), 'video');
+  assert.equal(preview('clip', 'video/webm'), 'video');
+  assert.equal(preview('clip.AVI', 'video/x-msvideo', 129 << 20), false);
+  assert.equal(preview('large.JPG', 'image/jpeg', 129 << 20), false);
+  assert.equal(preview('clip.AVI', 'video/x-msvideo', 1024, 'one-time'), false);
+  assert.equal(preview('photo.jpg', 'image/jpeg', 1024, 'one-time'), false);
+  assert.equal(preview('notes', 'text/plain; charset=utf-8', 512), 'text');
+  assert.equal(preview('notes.md', 'text/markdown'), false);
+  assert.equal(preview('notes.md', 'text/markdown', 2 << 20), 'text');
+});

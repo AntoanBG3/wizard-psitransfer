@@ -12,7 +12,7 @@
       'Files are deleted when they expire. A one-time link stops working after the first download.'
     ],
     'page-download': [
-      'Click any file in the list to download it, or use the zip / tar.gz buttons to download all files at once. You can also copy a direct link or preview supported files.',
+      'Click any file in the list to download it, or use the zip / tar.gz buttons to download all files at once. Use the eye button to preview a file. Swipe a photo or use the arrow keys to browse.',
       'Files are removed automatically when they expire. A one-time link stops working after the first download.'
     ],
     'page-admin': [
