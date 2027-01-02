@@ -5,22 +5,19 @@ if(!String.prototype.startsWith) {
   };
 }
 
-import Vue from 'vue';
+import { createApp, h } from 'vue';
 import { httpGet } from "./common/util";
 import Download from './Download.vue';
-import Icon from 'vue-awesome/components/Icon'
-
-Vue.component('icon', Icon);
+import Icon from './common/Icon.js';
 
 // wizard: the page carries the translations (download.pug)
 const preload = window.PSITRANSFER_PRELOAD || {};
 
-new Vue({
-  el: '#download',
-  data: {
+createApp({
+  data: () => ({
     baseURI: document.head.getElementsByTagName('base')[0].href.replace(/\/$/,''),
     lang: preload.lang || {},
-  },
+  }),
   async beforeCreate() {
     // Fetch translations
     try {
@@ -30,7 +27,7 @@ new Vue({
       alert(e);
     }
   },
-  render: h => h(Download)
-});
+  render: () => h(Download)
+}).component('icon', Icon).mount('#download');
 
 window.PSITRANSFER_VERSION = PSITRANSFER_VERSION;

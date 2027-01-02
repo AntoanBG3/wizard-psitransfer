@@ -33,6 +33,8 @@ module.exports = {
     splitChunks: {
       chunks: 'all',
       minChunks: 2,
+      // share a module even when the pages use different parts of it, like Vue
+      usedExports: false,
       name: 'common'
     }
   },
@@ -43,10 +45,12 @@ module.exports = {
       {
         test: /\.vue$/,
         loader: 'vue-loader',
+        // keep the spaces between elements, as the layout expects them
+        options: { compilerOptions: { whitespace: 'preserve' } },
       },
       {
         test: /\.js$/,
-        exclude: /node_modules\/(?!(vue-awesome|drag-drop)\/).*/,
+        exclude: /node_modules\/(?!drag-drop\/).*/,
         use: {
           loader: 'babel-loader',
           options: {
@@ -69,7 +73,6 @@ module.exports = {
   },
   resolve: {
     alias: {
-      'vue$': mode !== 'development' ? 'vue/dist/vue.runtime.min.js' : 'vue/dist/vue.runtime.js',
       // the package's own source: its default build is compiled to ES5 and 29 kB larger
       'tus-js-client$': 'tus-js-client/lib/browser/index.js'
     }
@@ -78,6 +81,9 @@ module.exports = {
     new VueLoaderPlugin(),
     new webpack.DefinePlugin({
       'process.env.NODE_ENV': JSON.stringify(mode),
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
       PSITRANSFER_VERSION: JSON.stringify(process.env.PSITRANSFER_VERSION || commitShaId || 'dev')
     }),
   ],

@@ -77,7 +77,7 @@
                 :title="$root.lang.deleteLinkHint",
                 tabindex="0"
               )
-                template(slot="text") {{ $root.lang.copyDeleteLink }}
+                template(#text) {{ $root.lang.copyDeleteLink }}
               button.btn.btn-xs.btn-danger(
                 type="button",
                 @click="deleteUpload()",
@@ -124,15 +124,6 @@
   import Settings from './Upload/Settings.vue';
   import Files from './Upload/Files.vue';
   import Clipboard from './common/Clipboard.vue'
-  import 'vue-awesome/icons/cloud-upload-alt';
-  import 'vue-awesome/icons/upload';
-  import 'vue-awesome/icons/check';
-  import 'vue-awesome/icons/spinner';
-  import 'vue-awesome/icons/envelope';
-  import 'vue-awesome/icons/qrcode';
-  import 'vue-awesome/icons/exclamation-triangle';
-  import 'vue-awesome/icons/trash-alt';
-  import 'vue-awesome/icons/times-circle';
   import { humanFileSize } from "./Upload/store/upload";
 
 
@@ -191,7 +182,7 @@
       window.addEventListener('beforeunload', this.onBeforeUnload);
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
       window.removeEventListener('beforeunload', this.onBeforeUnload);
     },
 

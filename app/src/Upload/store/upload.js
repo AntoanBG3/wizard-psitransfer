@@ -148,7 +148,10 @@ export default {
     },
     // the last one added is listed first
     ADD_FILES(state, files) {
-      state.files = [...files].reverse().concat(state.files);
+      const added = [...files].reverse();
+      for (let i = 0; i < added.length; i += 10000) {
+        state.files.splice(i, 0, ...added.slice(i, i + 10000));
+      }
     },
     PROGRESS(state, updates) {
       for (const [file, progress] of updates) file.progress = progress;

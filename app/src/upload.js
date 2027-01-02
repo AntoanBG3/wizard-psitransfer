@@ -1,23 +1,19 @@
-import Vue from 'vue';
+import { createApp, h } from 'vue';
 import Upload from './Upload.vue';
 import store from './Upload/store.js';
-import Icon from 'vue-awesome/components/Icon'
+import Icon from './common/Icon.js';
 import {httpGet} from "./common/util";
-
-Vue.component('icon', Icon);
 
 // wizard: the page carries the translations and the first config answer (upload.pug)
 const preload = window.PSITRANSFER_PRELOAD || {};
 
-new Vue({
-  el: '#upload',
-  data: {
+createApp({
+  data: () => ({
     baseURI: document.head.getElementsByTagName('base')[0].href.replace(/\/$/, ''),
     configFetched: false,
     lang: preload.lang || {},
-  },
-  store,
-  render: h => h(Upload),
+  }),
+  render: () => h(Upload),
   async beforeCreate() {
     // Fetch translations
     try {
@@ -37,6 +33,6 @@ new Vue({
     }
     this.configFetched = true;
   }
-});
+}).use(store).component('icon', Icon).mount('#upload');
 
 window.PSITRANSFER_VERSION = PSITRANSFER_VERSION;

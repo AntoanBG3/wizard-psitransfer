@@ -251,8 +251,7 @@ button.btn-xs:not(:disabled):active { padding: 2px calc(0.35rem - 1px) 0 calc(0.
   gap: 0.3rem;
 }
 
-/* vue-awesome's own icon CSS: the webpack config drops Vue components' <style> blocks
-   (upstream PR #315), so spin and flip are restated here */
+/* icons, drawn by app/src/common/Icon.js */
 .fa-icon { display: inline-block; vertical-align: middle; fill: currentColor; overflow: visible; }
 .fa-icon > g { transform-origin: 50% 50%; }
 .fa-flip-horizontal { transform: scale(-1, 1); }

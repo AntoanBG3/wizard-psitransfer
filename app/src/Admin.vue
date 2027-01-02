@@ -56,13 +56,13 @@
                     span.bucket-toggle(aria-hidden="true") {{ expand === sid ? '▾' : '▸' }}
                     span.bucket-name(:title="sid") {{ sid }}
                     icon.bucket-key(name="key", v-if="sum[sid].password", title="Password protected")
-                td {{ sum[sid].created | date }}
+                td {{ formatDate(sum[sid].created) }}
                 td
-                  template(v-if="sum[sid].lastDownload") {{ sum[sid].lastDownload | date}}
+                  template(v-if="sum[sid].lastDownload") {{ formatDate(sum[sid].lastDownload) }}
                   template(v-else="") -
                 td.text-right {{ sum[sid].downloads }}
                 td
-                  template(v-if="typeof sum[sid].firstExpire === 'number'") {{ sum[sid].firstExpire | date }}
+                  template(v-if="typeof sum[sid].firstExpire === 'number'") {{ formatDate(sum[sid].firstExpire) }}
                   template(v-else)  {{ sum[sid].firstExpire }}
                 td.text-right {{ humanFileSize(sum[sid].size) }}
                 td.text-right(@click.stop, @keydown.stop)
@@ -90,13 +90,13 @@
               template(v-for="file in bucket")
                 tr.file
                   td.file-name(:title="file.metadata.name") {{ file.metadata.name }}
-                  td {{+file.metadata.createdAt | date}}
+                  td {{ formatDate(+file.metadata.createdAt) }}
                   td
-                    template(v-if="file.metadata.lastDownload") {{ +file.metadata.lastDownload | date}}
+                    template(v-if="file.metadata.lastDownload") {{ formatDate(+file.metadata.lastDownload) }}
                     template(v-else="") -
                   td.text-right {{ +file.metadata.downloadCount || 0 }}
                   td
-                    template(v-if="typeof file.expireDate === 'number'") {{ file.expireDate | date }}
+                    template(v-if="typeof file.expireDate === 'number'") {{ formatDate(file.expireDate) }}
                     template(v-else) {{ file.expireDate }}
                   td.text-right {{ humanFileSize(file.size) }}
                   td.text-right
@@ -159,7 +159,7 @@
                 tr(v-for="inv in invites", :key="inv.token")
                   td.col-truncate(:title="inv.label || ''") {{ inv.label || '-' }}
                   td {{ inv.uses }} / {{ inv.maxUses }}
-                  td {{ inv.expiresAt | date }}
+                  td {{ formatDate(inv.expiresAt) }}
                   td.invite-url(:title="inviteFullUrl(inv)")
                     code {{ inviteFullUrl(inv) }}
                   td.text-right
@@ -182,17 +182,6 @@
 
 
 <script>
-  import 'vue-awesome/icons/exclamation-triangle';
-  import 'vue-awesome/icons/sync-alt';
-  import 'vue-awesome/icons/sign-in-alt';
-  import 'vue-awesome/icons/key';
-  import 'vue-awesome/icons/copy';
-  import 'vue-awesome/icons/check';
-  import 'vue-awesome/icons/external-link-alt';
-  import 'vue-awesome/icons/trash-alt';
-  import 'vue-awesome/icons/download';
-  import 'vue-awesome/icons/link';
-  import 'vue-awesome/icons/plus';
 
 
   export default {
@@ -219,6 +208,13 @@
     },
 
     methods: {
+      formatDate(val) {
+        if (!val) return val;
+        const dt = new Date(val);
+        const f = d => String(d).padStart(2, '0');
+        return dt.getFullYear() + '-' + f(dt.getMonth() + 1) + '-' + f(dt.getDate()) + ' ' + f(dt.getHours()) + ':' + f(dt.getMinutes());
+      },
+
       expandView(sid) {
         if(this.expand === sid) return this.expand = false;
         this.expand = sid;
@@ -420,7 +416,7 @@
           if (bucketSum.created === Number.MAX_SAFE_INTEGER) bucketSum.created = '';
           if (bucketSum.firstExpire === Number.MAX_SAFE_INTEGER) bucketSum.firstExpire = '-';
           this.sizeSum += bucketSum.size;
-          this.$set(this.sum, sid, bucketSum);
+          this.sum[sid] = bucketSum;
         });
       },
 

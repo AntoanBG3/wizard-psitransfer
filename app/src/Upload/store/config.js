@@ -1,5 +1,3 @@
-import Vue from 'vue';
-
 function readInviteParam() {
   try {
     return new URLSearchParams(document.location.search).get('invite') || null;
@@ -21,7 +19,7 @@ export default {
   mutations: {
     SET(state, val) {
       for (let k in val) {
-        Vue.set(state, k, val[k]);
+        state[k] = val[k];
       }
     }
   },

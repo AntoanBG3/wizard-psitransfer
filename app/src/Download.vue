@@ -170,15 +170,6 @@
     extractSidFromPathname,
   } from './common/previewType.js';
 
-  import 'vue-awesome/icons/cloud-upload-alt';
-  import 'vue-awesome/icons/exclamation-triangle';
-  import 'vue-awesome/icons/check';
-  import 'vue-awesome/icons/download';
-  import 'vue-awesome/icons/key';
-  import 'vue-awesome/icons/spinner';
-  import 'vue-awesome/icons/play';
-  import 'vue-awesome/icons/share-square';
-  import 'vue-awesome/icons/times';
 
   const MAX_SHARE_FILES = 25;
   const BLOB_REVOKE_MS = 15000;
@@ -325,7 +316,7 @@
       }
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
       if (this._shareAbort) this._shareAbort.abort();
       this._timers.forEach(id => clearTimeout(id));
       this._timers.clear();
@@ -708,7 +699,7 @@
       },
 
       async invokePendingShare() {
-        const filesToShare = this.pendingShareFiles;
+        const filesToShare = this.pendingShareFiles ? this.pendingShareFiles.slice() : null;
         const snapshot = this.pendingShareSnapshot ? this.pendingShareSnapshot.slice() : [];
         this.clearPendingShare(false);
         if (!filesToShare || !filesToShare.length) return;
