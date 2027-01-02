@@ -2,7 +2,7 @@
 
 [Open the gallery](https://antoanbg3.github.io/wizard-psitransfer/) or [start a transfer](https://antoanbg3.github.io/wizard-psitransfer/?send). The static build uses the application’s Vue components and window templates. The upload action opens the recipient view in memory. The demo checks a sample password in the tab and creates ZIP files locally with fflate. It has no upload server, persistent links or expiry timer.
 
-From the repository root with npm and Node.js 24 or 26.15.1+, build into a new directory outside the checkout.
+From the repository root with npm and Node.js 24.11+ or 26.15.1+, build into a new directory outside the checkout.
 
 ```sh
 npm ci --prefix app

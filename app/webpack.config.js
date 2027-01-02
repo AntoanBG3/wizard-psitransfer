@@ -62,32 +62,9 @@ module.exports = {
       },
       {
         test: /\.pug$/,
-        oneOf: [
-          // this applies to `<template lang="pug">` in Vue components
-          {
-            resourceQuery: /^\?vue/,
-            use: ['pug-plain-loader']
-          },
-          // this applies to pug imports inside JavaScript
-          {
-            use: ['raw-loader', 'pug-plain-loader']
-          }
-        ]
+        // `<template lang="pug">` in Vue components
+        loader: 'pug-plain-loader',
       },
-      {
-        test: /\.css$/,
-        use: [
-          'vue-style-loader',
-          'css-loader',
-        ]
-      },
-      {
-        test: /\.(png|jpg|gif|svg)$/,
-        loader: 'file-loader',
-        options: {
-          name: '[name].[ext]?[hash]'
-        }
-      }
     ]
   },
   resolve: {
