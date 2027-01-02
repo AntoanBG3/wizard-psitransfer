@@ -69,7 +69,7 @@ git cherry-pick -x <sha>
 
 ## Local development
 
-Use Node.js 24 or 26.15.1 or later and FFmpeg for media previews. From the repository root, build the Vue bundles and start a local server.
+Use Node.js 24.11+ or 26.15.1 or later and FFmpeg for media previews. From the repository root, build the Vue bundles and start a local server.
 
 ```sh
 npm ci --prefix app
