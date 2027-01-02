@@ -1,6 +1,6 @@
 # Systemd Deployment
 
-To run wizard-psitransfer directly on Linux without Docker, install Node.js 24 or newer and run the server under a dedicated non-root system user.
+To run wizard-psitransfer directly on Linux without Docker, install Node.js 24.11+ or 26.15.1 or later and run the server under a dedicated non-root system user.
 
 ## Build and Install
 
