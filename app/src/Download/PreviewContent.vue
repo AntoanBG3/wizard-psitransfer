@@ -36,6 +36,7 @@
 
 <script>
   export default {
+    emits: ['next', 'prev'],
     props: ['file', 'lineWrap'],
     data() {
       return { loading: false, failed: false, retry: false, fullLoaded: false, text: '', clip: null };
@@ -84,7 +85,7 @@
       },
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
       if (this.request) this.request.abort();
       if (this.clip) URL.revokeObjectURL(this.clip);
     },

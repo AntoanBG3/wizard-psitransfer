@@ -19,9 +19,9 @@
           label(for='linkName') {{ $root.lang.linkName }}
           |
           input#linkName.form-control(
+            ref='linkName'
             type='text'
-            :value='linkName'
-            @input='setLinkName($event)'
+            v-model='linkNameModel'
             :disabled='disabled'
             :placeholder='$root.lang.optional'
             maxlength='40'
@@ -40,8 +40,7 @@
               data-lpignore='true'
               data-1p-ignore='true'
               spellcheck='false'
-              :value='password'
-              @input="$store.commit('upload/PASSWORD', $event.target.value)"
+              v-model='bucketPassword'
               :disabled='disabled'
               :placeholder="passwordRequired ? $root.lang.required : $root.lang.optional"
               :required="passwordRequired"
@@ -65,7 +64,6 @@
 
 <script type="text/babel">
   import { mapState, mapGetters } from 'vuex';
-  import 'vue-awesome/icons/key';
   import { isLinkNameRetention } from '../common/linkName';
 
   const passGen = {
@@ -106,16 +104,26 @@
         linkName: state => state.upload.linkName,
       }),
       ...mapGetters('upload', ['shareUrl', 'passwordRequired', 'linkNameError', 'effectiveRetention']),
+      // v-model keeps values on the DOM property instead of mirroring them into the value attribute
+      bucketPassword: {
+        get() { return this.password; },
+        set(val) { this.$store.commit('upload/PASSWORD', val); },
+      },
+      linkNameModel: {
+        get() { return this.linkName; },
+        set(val) {
+          this.$store.commit('upload/LINK_NAME', val);
+          // the field shows the name as it is kept: lowercase, hyphens between the words
+          const kept = this.$store.state.upload.linkName;
+          if (this.$refs.linkName && this.$refs.linkName.value !== kept) {
+            this.$refs.linkName.value = kept;
+          }
+        },
+      },
     },
 
     methods: {
       isLinkNameRetention,
-      setLinkName(event) {
-        this.$store.commit('upload/LINK_NAME', event.target.value);
-        // the field shows the name as it is kept: lowercase, hyphens between the words
-        const kept = this.$store.state.upload.linkName;
-        if (event.target.value !== kept) event.target.value = kept;
-      },
       generatePassword() {
         if (this.disabled) return;
         this.$store.commit('upload/PASSWORD', passGen.generate(10));

@@ -27,12 +27,10 @@ Copies a string into the clipboard
 
 
 <script type="text/babel">
-  import 'vue-awesome/icons/check';
-  import 'vue-awesome/icons/copy';
-  import 'vue-awesome/icons/exclamation-triangle';
 
   export default {
     name: "Clipboard",
+    emits: ['change'],
     props: {
       value: {
         type: String,
@@ -45,7 +43,7 @@ Copies a string into the clipboard
         resetTimer: null,
       };
     },
-    beforeDestroy() {
+    beforeUnmount() {
       if (this.resetTimer) clearTimeout(this.resetTimer);
     },
     methods: {

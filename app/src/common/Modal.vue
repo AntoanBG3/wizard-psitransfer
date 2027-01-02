@@ -15,6 +15,7 @@
 
 <script>
   export default {
+    emits: ['close', 'next', 'prev'],
     props: {
       hasHeader: {
         type: Boolean,
@@ -33,7 +34,7 @@
       });
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
       const prev = this._previousFocus;
       this._previousFocus = null;
       if (prev && typeof prev.focus === 'function' && document.contains(prev)) {

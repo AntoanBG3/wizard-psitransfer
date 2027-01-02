@@ -1,12 +1,11 @@
-import Vue from 'vue';
-import Icon from 'vue-awesome/components/Icon';
+import { createApp, h, markRaw } from 'vue';
 import { zipSync } from 'fflate';
+import Icon from '../app/src/common/Icon.js';
 import Download from '../app/src/Download.vue';
 import Upload from '../app/src/Upload.vue';
 import upload from '../app/src/Upload/store/upload';
 import lang from '../lang/en';
 
-Vue.component('icon', Icon);
 const hint = document.getElementById('hint');
 document.getElementById('help-button').addEventListener('click', () => {
   document.getElementById('help-text').textContent = hint.textContent;
@@ -47,7 +46,7 @@ function receive(files, password) {
     }
   }
   window.PSITRANSFER_PRELOAD = { needsPassword: true };
-  const Recipient = Vue.extend({
+  return markRaw({
     extends: Download,
     mounted() { if (!password) open.call(this); },
     methods: {
@@ -62,7 +61,6 @@ function receive(files, password) {
       downloadAll() { return archive.call(this, this.files); },
     },
   });
-  return Recipient;
 }
 
 // Replace the upload action before Vuex registers it. The files stay in this document.
@@ -74,11 +72,10 @@ const store = require('../app/src/Upload/store').default;
 store.commit('LANG', lang);
 store.commit('config/SET', config);
 store.commit('upload/RETENTION', '604800');
-const app = new Vue({
-  store,
-  data: { lang, configFetched: true, baseURI: document.baseURI, view: null },
-  render(h) { return this.view ? h(this.view) : h('p', 'Loading postcards…'); },
-}).$mount('#demo-app');
+const app = createApp({
+  data: () => ({ lang, configFetched: true, baseURI: document.baseURI, view: null }),
+  render() { return this.view ? h(this.view) : h('p', 'Loading postcards…'); },
+}).use(store).component('icon', Icon).mount('#demo-app');
 
 async function start() {
   const files = await Promise.all(samples.keys().map(async key => {
@@ -90,7 +87,7 @@ async function start() {
     document.body.className = 'page-upload';
     hint.textContent = 'Upload opens a local preview. Try a sample password. Files stay in this tab. Links and expiry are simulated. Reload to reset.';
     await store.dispatch('upload/addFiles', files.slice(0, 3));
-    app.view = Vue.extend(Upload);
+    app.view = markRaw(Upload);
   } else {
     app.view = receive(files.map(file => ({ _File: file, name: file.name })));
   }

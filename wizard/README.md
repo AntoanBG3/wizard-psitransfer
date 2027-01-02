@@ -43,7 +43,7 @@ Measured against the stock upstream build (see `tests/integration/wizard-perf.te
 
 - `public/assets/styles.css` maps the Bootstrap 3 classes used by the original Vue components onto vendored [98.css](https://github.com/jdan/98.css) (`public/assets/98/`). Layout and typography use `rem` sizing with Tahoma (`0.875rem`) for crisp scaling on large and high-DPI displays.
 - `public/pug/` wraps each page in a single window (`partials/window.pug`) with a status bar and Help dialog (`partials/footer.pug`).
-- `vue-awesome` spin/flip keyframes are restated in `styles.css` because the webpack config strips component `<style>` blocks.
+- Icons are inline SVG from `app/src/common/Icon.js`. Their paths are Font Awesome Free 5 shapes in `icons.js`, and the `fa-*` classes are in `styles.css`.
 
 ## Docker Image and CI Workflow
 
@@ -90,4 +90,4 @@ Fixes and features that don't depend on the theme were also submitted to the ori
 
 ## License
 
-PsiTransfer and the changes made here are licensed under BSD-2-Clause ([LICENSE](../LICENSE)). Vendored `98.css` is licensed under MIT ([public/assets/98/LICENSE](../public/assets/98/LICENSE)).
+PsiTransfer and the changes made here are licensed under BSD-2-Clause ([LICENSE](../LICENSE)). Vendored `98.css` is licensed under MIT ([public/assets/98/LICENSE](../public/assets/98/LICENSE)). Icons in `app/src/common/icons.js` are from Font Awesome Free 5 by Fonticons, Inc., licensed under CC BY 4.0.

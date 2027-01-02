@@ -30,7 +30,7 @@
             @click="triggerFileInput()",
             @keydown.enter.prevent="triggerFileInput()",
             @keydown.space.prevent="triggerFileInput()",
-            :disabled="disabled",
+            :disabled="disabled || null",
             v-show="files.length>0",
             tabindex="0",
             role="button"
@@ -41,10 +41,6 @@
 
 <script type="text/babel">
   import dragDrop from 'drag-drop';
-  import 'vue-awesome/icons/exclamation-triangle'
-  import 'vue-awesome/icons/plus'
-  import 'vue-awesome/icons/plus-circle'
-  import 'vue-awesome/icons/times'
   import { mapGetters, mapState } from 'vuex';
   import FileRow from './FileRow.vue';
   import { humanFileSize } from "./store/upload";
@@ -79,7 +75,7 @@
       });
     },
 
-    beforeDestroy() {
+    beforeUnmount() {
       if (this.dragDropCleanup) this.dragDropCleanup();
     },
 

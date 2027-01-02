@@ -80,6 +80,16 @@ after(async () => {
 test('pages link versioned assets, which are cached for a year', async () => {
   const page = await request('GET', '/');
   assert.strictEqual(page.status, 200);
+  assert.strictEqual(page.headers['cache-control'], 'no-cache');
+  const prevAdminPass = config.adminPass;
+  config.adminPass = 'secret';
+  try {
+    const admin = await request('GET', '/admin');
+    assert.strictEqual(admin.status, 200);
+    assert.strictEqual(admin.headers['cache-control'], 'no-cache');
+  } finally {
+    config.adminPass = prevAdminPass;
+  }
   const html = page.body.toString();
   const m = html.match(/assets\/~([0-9a-f]{12})\/98\/98\.css/);
   assert.ok(m, 'stylesheet URL carries the asset version');
