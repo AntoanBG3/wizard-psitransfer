@@ -69,7 +69,9 @@ module.exports = {
   },
   resolve: {
     alias: {
-      'vue$': mode !== 'development' ? 'vue/dist/vue.runtime.min.js' : 'vue/dist/vue.runtime.js'
+      'vue$': mode !== 'development' ? 'vue/dist/vue.runtime.min.js' : 'vue/dist/vue.runtime.js',
+      // the package's own source: its default build is compiled to ES5 and 29 kB larger
+      'tus-js-client$': 'tus-js-client/lib/browser/index.js'
     }
   },
   plugins: [
